@@ -1,0 +1,3846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cart Circuit – Grocery Store Racing</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* =====================================================================
+       SELF-CONTAINED NATIVE CSS ENGINE (NO EXTERNAL TAILWIND REQUIRED)
+       ===================================================================== */
+    :root {
+      --bg-dark: #0f172a;
+      --bg-card: rgba(15, 23, 42, 0.94);
+      --bg-panel: rgba(30, 41, 59, 0.92);
+      --amber: #f59e0b;
+      --amber-light: #fcd34d;
+      --emerald: #10b981;
+      --blue: #3b82f6;
+      --purple: #a855f7;
+      --rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .arcade-title {
+      font-family: 'Fredoka', 'Inter', sans-serif;
+      text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+      letter-spacing: 0.03em;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      display: block;
+    }
+
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Top Status Bar */
+    .top-status-bar {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #475569;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--emerald);
+      display: inline-block;
+    }
+
+    .icon-btn {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #475569;
+      color: var(--amber);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .icon-btn:hover {
+      background: #1e293b;
+      transform: scale(1.05);
+    }
+
+    /* Toast Notification */
+    #toast-msg {
+      position: fixed;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 80;
+      background: var(--amber);
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 13px;
+      padding: 10px 20px;
+      border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.55);
+      opacity: 0;
+      transition: all 0.25s ease;
+      pointer-events: none;
+    }
+    #toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Screen Backdrop & Card Containers */
+    .screen-overlay {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(15,23,42,0.68) 0%, rgba(2,6,23,0.92) 100%);
+      backdrop-filter: blur(5px);
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 940px;
+      max-height: 93vh;
+      background: var(--bg-card);
+      border: 2px solid var(--amber);
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      background: linear-gradient(90deg, #dc2626 0%, #f59e0b 50%, #dc2626 100%);
+      padding: 16px 24px;
+      text-align: center;
+      border-bottom: 2px solid #fde68a;
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 820px) {
+      .menu-grid {
+        grid-template-columns: 5fr 7fr;
+      }
+    }
+
+    .panel-box {
+      background: var(--bg-panel);
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 15px;
+    }
+
+    .section-tag {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: #020617;
+      border: 1.5px solid #334155;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      outline: none;
+    }
+    .text-input:focus {
+      border-color: var(--amber);
+    }
+
+    /* Color Swatches */
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .color-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .color-btn.active {
+      border-color: #ffffff;
+      transform: scale(1.16);
+      box-shadow: 0 0 10px rgba(255,255,255,0.6);
+    }
+
+    /* Mode Action Buttons */
+    .modes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .span-2 {
+      grid-column: span 2;
+    }
+
+    .action-card-btn {
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 18px;
+      padding: 15px 18px;
+      text-align: left;
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 0.14s, filter 0.14s;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.4);
+    }
+    .action-card-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+    .action-card-btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-solo {
+      background: linear-gradient(135deg, #10b981 0%, #0d9488 100%);
+      border-color: #6ee7b7;
+    }
+    .btn-create {
+      background: linear-gradient(135deg, #2563eb 0%, #4338ca 100%);
+      border-color: #93c5fd;
+    }
+    .btn-join {
+      background: linear-gradient(135deg, #9333ea 0%, #c026d3 100%);
+      border-color: #d8b4fe;
+    }
+    .btn-maps {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      border-color: #fde68a;
+      color: #0f172a;
+    }
+
+    .btn-standard {
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 13px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #ffffff;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-standard:hover {
+      background: #334155;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #6ee7b7;
+      color: #ffffff;
+    }
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-color: #fde68a;
+      color: #0f172a;
+    }
+    .btn-danger {
+      background: #e11d48;
+      border-color: #fda4af;
+      color: #ffffff;
+    }
+
+    /* Map Selection Grid */
+    .maps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 14px;
+    }
+    .map-card {
+      background: rgba(30, 41, 59, 0.92);
+      border: 2px solid #334155;
+      border-radius: 16px;
+      padding: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .map-card:hover {
+      border-color: #94a3b8;
+      transform: translateY(-2px);
+    }
+    .map-card.selected {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: var(--amber);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
+    }
+
+    /* In-Race HUD Layout */
+    #hud-screen {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 16px;
+    }
+
+    .hud-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-right: 175px;
+    }
+
+    .hud-stat-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-box {
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #334155;
+      border-radius: 16px;
+      padding: 7px 13px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+    .hud-box.amber {
+      border-color: var(--amber);
+    }
+    .hud-box.emerald {
+      border-color: var(--emerald);
+    }
+
+    /* Mario Kart ? Item Roulette Button */
+    .item-slot-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid var(--amber);
+      border-radius: 16px;
+      padding: 6px 12px;
+      color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.6);
+      transition: transform 0.12s;
+    }
+    .item-slot-btn:active {
+      transform: scale(0.95);
+    }
+    .item-icon-frame {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(245,158,11,0.28), rgba(217,70,239,0.28), rgba(6,182,212,0.28));
+      border: 1px solid #fcd34d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 23px;
+    }
+
+    /* Center Announcements */
+    .hud-center-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: auto 0;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    #hud-countdown {
+      font-size: 84px;
+      font-weight: 900;
+      color: var(--amber);
+      text-shadow: 0 8px 22px rgba(0,0,0,0.9);
+      line-height: 1;
+    }
+
+    #hud-banner-msg {
+      font-size: 26px;
+      font-weight: 900;
+      color: #34d399;
+      background: rgba(2, 6, 23, 0.92);
+      border: 2px solid #10b981;
+      padding: 8px 22px;
+      border-radius: 16px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.7);
+      margin-top: 8px;
+    }
+
+    #hud-trick-popup {
+      margin-top: 10px;
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #c026d3, #7c3aed, #06b6d4);
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.6);
+    }
+
+    #hud-drift-popup {
+      margin-top: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #ea580c);
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    }
+
+    /* Bottom HUD Bar */
+    .hud-bottom-bar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Interactive On-Screen WASD / Pedal Deck */
+    .pedal-deck {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid #334155;
+      padding: 7px 10px;
+      border-radius: 18px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.55);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .ctrl-key-btn {
+      min-width: 44px;
+      height: 42px;
+      padding: 0 10px;
+      border-radius: 11px;
+      background: #1e293b;
+      border: 1.5px solid #475569;
+      color: #f8fafc;
+      font-weight: 900;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.08s;
+    }
+    .ctrl-key-btn:active, .ctrl-key-btn.pressed {
+      background: var(--amber);
+      color: #0f172a;
+      border-color: #ffffff;
+      transform: scale(0.95);
+    }
+    .ctrl-key-btn.autogas-on {
+      background: #059669;
+      border-color: #6ee7b7;
+      color: #ffffff;
+    }
+
+    /* Boost Progress Bar */
+    .boost-meter-bg {
+      width: 96px;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+      border: 1px solid #334155;
+    }
+    .boost-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #f43f5e);
+      transition: width 0.1s;
+    }
+
+    /* Standings Table */
+    .results-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .results-table th {
+      background: #1e293b;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      font-size: 11px;
+      padding: 10px 12px;
+      text-align: left;
+    }
+    .results-table td {
+      padding: 11px 12px;
+      border-top: 1px solid #1e293b;
+      font-weight: 700;
+    }
+    .results-table tr.me-row {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+    }
+
+    /* Floating 3D Nametags */
+    .racer-nametag {
+      position: absolute;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.88);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 3D Floating Player Name Labels Container -->
+  <div id="nametags-container" class="ui-layer"></div>
+
+  <!-- Top Bar (Audio & Connection Status) -->
+  <div class="top-status-bar interactive">
+    <div id="net-status-badge" class="status-pill">
+      <span id="net-dot" class="status-dot"></span>
+      <span id="net-text">Ready to Race</span>
+    </div>
+    <button id="btn-mute" class="icon-btn" title="Toggle Sound">
+      <span id="icon-sound-label" style="font-size:16px;">🔊</span>
+    </button>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-msg">Notification</div>
+
+  <!-- ================================================================= -->
+  <!-- 1. MAIN MENU OVERLAY                                              -->
+  <!-- ================================================================= -->
+  <div id="menu-screen" class="ui-layer screen-overlay">
+    <div class="modal-card interactive">
+      
+      <!-- Header Banner -->
+      <div class="modal-header">
+        <div style="font-size:11px; font-weight:900; letter-spacing:0.12em; text-transform:uppercase; color:#fef3c7;">
+          Supermarket 3D Arcade Championship
+        </div>
+        <h1 class="arcade-title" style="font-size:38px; margin:2px 0; color:#ffffff;">
+          CART CIRCUIT
+        </h1>
+        <div style="font-size:12px; font-weight:800; color:#fef3c7; letter-spacing:0.08em; text-transform:uppercase;">
+          Grocery Kart Racing • 360° Air Flips • ? Item Boxes • Lap-Adaptive AI
+        </div>
+      </div>
+
+      <!-- Main Body -->
+      <div class="modal-body menu-grid">
+        
+        <!-- Left Column: Racer Setup & Adaptive AI Status -->
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="panel-box">
+            <span class="section-tag">🛒 Grocery Kart Setup</span>
+            <div style="margin-bottom:10px;">
+              <label style="font-size:12px; color:#cbd5e1; font-weight:600; display:block; margin-bottom:4px;">Racer Nickname</label>
+              <input id="input-player-name" type="text" maxlength="14" value="CartRacer" class="text-input" />
+            </div>
+            <div>
+              <label style="font-size:12px; color:#cbd5e1; font-weight:600; display:block;">Kart Neon & Basket Color</label>
+              <div id="color-picker-row" class="color-row">
+                <button data-color="#ef4444" class="color-btn active" style="background:#ef4444;"></button>
+                <button data-color="#3b82f6" class="color-btn" style="background:#3b82f6;"></button>
+                <button data-color="#10b981" class="color-btn" style="background:#10b981;"></button>
+                <button data-color="#f59e0b" class="color-btn" style="background:#f59e0b;"></button>
+                <button data-color="#a855f7" class="color-btn" style="background:#a855f7;"></button>
+                <button data-color="#ec4899" class="color-btn" style="background:#ec4899;"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Track & Lap-Time Adaptive AI Info -->
+          <div class="panel-box" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                <span class="section-tag" style="color:#34d399; margin:0;">Selected Circuit</span>
+                <span id="menu-map-difficulty" style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:6px; background:rgba(245,158,11,0.2); color:#fcd34d;">Easy</span>
+              </div>
+              <h2 id="menu-map-name" class="arcade-title" style="font-size:21px; margin:2px 0 6px 0;">1. Produce Paradise</h2>
+              <p id="menu-map-desc" style="font-size:12px; color:#cbd5e1; margin:0; line-height:1.45;">
+                Extra-wide circuit through vibrant fruit & vegetable displays with big stunt flip ramps and floating ? Item Boxes.
+              </p>
+            </div>
+
+            <!-- Adaptive AI Calibration Panel -->
+            <div style="margin-top:14px; padding-top:12px; border-top:1px solid #334155; font-size:12px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                <div>
+                  <span style="color:#94a3b8; display:block; font-size:11px;">Bot Pace Mode:</span>
+                  <span id="menu-ai-mode-label" style="font-weight:900; color:#34d399;">Adaptive (By Your Lap Time)</span>
+                </div>
+                <div style="display:flex; gap:5px;">
+                  <button id="btn-cycle-ai" class="btn-standard" style="padding:4px 9px; font-size:11px;" title="Switch between Automatic Lap-Time Adaptive or manual tier">Mode</button>
+                  <button id="btn-reset-ai" class="btn-standard" style="padding:4px 9px; font-size:11px; color:#fcd34d;" title="Reset bots to slow Beginner pace">Reset Pace</button>
+                </div>
+              </div>
+
+              <div style="display:flex; align-items:center; justify-content:space-between; background:rgba(2,6,23,0.65); padding:8px 10px; border-radius:10px; border:1px solid #1e293b;">
+                <div>
+                  <span style="color:#94a3b8; display:block; font-size:10px; text-transform:uppercase; font-weight:800;">Current AI Tier</span>
+                  <span id="menu-ai-badge" style="font-weight:900; color:var(--amber); text-transform:uppercase; font-size:13px;">Beginner (60% Speed)</span>
+                </div>
+                <div style="text-align:right;">
+                  <span style="color:#94a3b8; display:block; font-size:10px; text-transform:uppercase; font-weight:800;">Your Best Lap</span>
+                  <span id="menu-best-lap" style="font-family:monospace; font-weight:900; color:#34d399; font-size:14px;">--:--.--</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Game Modes -->
+        <div style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+          <div class="modes-grid">
+            <!-- SOLO RACE -->
+            <button id="btn-solo-race" class="action-card-btn btn-solo span-2">
+              <div>
+                <span style="font-size:10px; font-weight:900; text-transform:uppercase; background:rgba(0,0,0,0.3); padding:2px 8px; border-radius:6px;">Instant Action</span>
+                <div class="arcade-title" style="font-size:26px; margin-top:4px;">SOLO RACE</div>
+                <div style="font-size:12px; opacity:0.95; font-weight:600;">Race 3 Lap-Time Adaptive AI Grocery Karts (Start slow & match your pace!)</div>
+              </div>
+              <span style="font-size:38px;">🏁</span>
+            </button>
+
+            <!-- CREATE PARTY -->
+            <button id="btn-create-party" class="action-card-btn btn-create">
+              <div>
+                <span style="font-size:10px; font-weight:900; text-transform:uppercase; background:rgba(0,0,0,0.3); padding:2px 7px; border-radius:6px;">Online Host</span>
+                <div class="arcade-title" style="font-size:20px; margin-top:4px;">CREATE PARTY</div>
+                <div style="font-size:11px; opacity:0.9;">Get a 5-digit room code</div>
+              </div>
+              <span style="font-size:28px;">📡</span>
+            </button>
+
+            <!-- JOIN PARTY -->
+            <button id="btn-open-join" class="action-card-btn btn-join">
+              <div>
+                <span style="font-size:10px; font-weight:900; text-transform:uppercase; background:rgba(0,0,0,0.3); padding:2px 7px; border-radius:6px;">Online Guest</span>
+                <div class="arcade-title" style="font-size:20px; margin-top:4px;">JOIN PARTY</div>
+                <div style="font-size:11px; opacity:0.9;">Enter friend's room code</div>
+              </div>
+              <span style="font-size:28px;">🎟️</span>
+            </button>
+
+            <!-- MAP SELECT -->
+            <button id="btn-open-maps" class="action-card-btn btn-maps span-2">
+              <div>
+                <div class="arcade-title" style="font-size:20px;">MAP SELECT (6 WIDE GROCERY TRACKS)</div>
+                <div style="font-size:12px; font-weight:700;">Extra-Wide Aisles • Floating ? Item Boxes • Big Stunt Ramps</div>
+              </div>
+              <span style="font-size:30px;">🗺️</span>
+            </button>
+          </div>
+
+          <!-- Controls Quick Bar -->
+          <div class="panel-box" style="padding:10px 14px; font-size:12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+            <div><strong style="color:var(--amber);">WASD / Arrows:</strong> Drive & Steer</div>
+            <div><strong style="color:var(--amber);">SPACE / SHIFT:</strong> Drift & Air Flip</div>
+            <div><strong style="color:#34d399;">E / F / ENTER:</strong> Use ? Item</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 2. MAP SELECT MODAL                                               -->
+  <!-- ================================================================= -->
+  <div id="map-select-screen" class="ui-layer screen-overlay hidden">
+    <div class="modal-card interactive">
+      <div style="background:#1e293b; padding:16px 22px; border-bottom:1px solid #334155; display:flex; align-items:center; justify-content:space-between;">
+        <div>
+          <h2 class="arcade-title" style="font-size:24px; margin:0; color:var(--amber);">SELECT GROCERY CIRCUIT</h2>
+          <div style="font-size:12px; color:#cbd5e1;">All 6 tracks feature extra-wide clear aisles, ? Item Boxes, and stunt flip ramps</div>
+        </div>
+        <button id="btn-close-maps" class="btn-amber btn-standard">Done</button>
+      </div>
+      <div id="maps-grid-container" class="modal-body maps-grid"></div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 3. JOIN PARTY MODAL                                               -->
+  <!-- ================================================================= -->
+  <div id="join-modal-screen" class="ui-layer screen-overlay hidden">
+    <div class="modal-card interactive" style="max-width:420px;">
+      <div class="modal-body">
+        <h2 class="arcade-title" style="font-size:24px; margin:0 0 6px 0; color:#d8b4fe;">JOIN ONLINE PARTY</h2>
+        <p style="font-size:12px; color:#cbd5e1; margin:0 0 14px 0;">Enter the 5-character room code shared by your party host.</p>
+        <input id="input-room-code" type="text" maxlength="5" placeholder="CART7"
+          class="text-input" style="text-align:center; font-size:24px; font-family:monospace; letter-spacing:0.2em; text-transform:uppercase; color:var(--amber); margin-bottom:12px;" />
+        <div id="join-error-msg" class="hidden" style="color:#fb7185; font-size:12px; font-weight:700; margin-bottom:10px;"></div>
+        <div style="display:flex; gap:10px;">
+          <button id="btn-cancel-join" class="btn-standard" style="flex:1;">Cancel</button>
+          <button id="btn-confirm-join" class="btn-standard btn-primary" style="flex:1;">Join Lobby</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 4. ONLINE PARTY LOBBY SCREEN                                      -->
+  <!-- ================================================================= -->
+  <div id="lobby-screen" class="ui-layer screen-overlay hidden">
+    <div class="modal-card interactive" style="max-width:760px;">
+      <div style="background:linear-gradient(90deg, #1d4ed8, #3730a3); padding:16px 22px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+        <div>
+          <span style="font-size:10px; font-weight:900; text-transform:uppercase; color:#bfdbfe;">Real-Time Multiplayer Lobby</span>
+          <h2 class="arcade-title" style="font-size:24px; margin:2px 0 0 0;">PARTY ROOM</h2>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; background:rgba(2,6,23,0.8); padding:8px 14px; border-radius:14px; border:1px solid #60a5fa;">
+          <div>
+            <span style="font-size:10px; color:#94a3b8; display:block; font-weight:800;">ROOM CODE</span>
+            <span id="lobby-code-display" style="font-family:monospace; font-size:20px; font-weight:900; color:var(--amber); letter-spacing:0.15em;">-----</span>
+          </div>
+          <button id="btn-copy-code" class="btn-standard btn-amber" style="padding:6px 12px; font-size:12px;">Copy Code</button>
+        </div>
+      </div>
+
+      <div class="modal-body menu-grid">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span class="section-tag" style="margin:0;">Racers in Party (<span id="lobby-player-count">1</span>/4)</span>
+            <span style="font-size:11px; color:#94a3b8;">Synced live</span>
+          </div>
+          <div id="lobby-players-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+          <div class="panel-box" style="margin-top:12px; display:flex; align-items:center; justify-content:space-between;">
+            <label for="chk-fill-ai" style="font-size:12px; font-weight:700;">Fill remaining slots with Adaptive AI carts?</label>
+            <input id="chk-fill-ai" type="checkbox" checked style="width:18px; height:18px; accent-color:var(--amber);" />
+          </div>
+        </div>
+
+        <div class="panel-box" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <span class="section-tag">Lobby Track</span>
+            <h4 id="lobby-map-title" class="arcade-title" style="font-size:18px; margin:0 0 10px 0;">1. Produce Paradise</h4>
+            <div id="host-map-controls">
+              <label style="font-size:12px; color:#cbd5e1; display:block; margin-bottom:4px;">Host Track Selector:</label>
+              <select id="select-lobby-map" class="text-input"></select>
+            </div>
+            <p id="guest-map-note" class="hidden" style="font-size:12px; color:#94a3b8; font-style:italic;">Waiting for host to start race...</p>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:18px;">
+            <button id="btn-toggle-ready" class="btn-standard btn-primary" style="width:100%; padding:12px;">✓ I'M READY</button>
+            <button id="btn-host-start" class="btn-standard btn-amber" style="width:100%; padding:12px; font-weight:900;">🏁 START ONLINE RACE</button>
+            <button id="btn-leave-lobby" class="btn-standard" style="width:100%;">Leave Party</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 5. IN-RACE HUD OVERLAY                                            -->
+  <!-- ================================================================= -->
+  <div id="hud-screen" class="ui-layer hidden">
+    
+    <!-- Top HUD Bar -->
+    <div class="hud-top-bar">
+      <!-- Left: Position, Lap & Timers -->
+      <div class="hud-stat-group">
+        <div class="hud-box amber" style="text-align:center; min-width:74px;">
+          <span style="font-size:10px; font-weight:900; color:#fcd34d; display:block;">POS</span>
+          <div id="hud-position" class="arcade-title" style="font-size:26px; line-height:1;">1<span style="font-size:14px; color:#94a3b8;">/4</span></div>
+        </div>
+
+        <div class="hud-box" style="text-align:center;">
+          <span style="font-size:10px; font-weight:900; color:#94a3b8; display:block;">LAP</span>
+          <div id="hud-lap" class="arcade-title" style="font-size:22px; color:#34d399; line-height:1;">1 / 3</div>
+        </div>
+
+        <div class="hud-box" style="font-family:monospace; font-size:12px;">
+          <div style="display:flex; justify-content:space-between; gap:10px;">
+            <span style="color:#94a3b8; font-family:sans-serif; font-weight:800;">LAP:</span>
+            <span id="hud-lap-time" style="font-weight:800;">00:00.00</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; gap:10px; margin-top:2px;">
+            <span style="color:var(--amber); font-family:sans-serif; font-weight:800;">BEST:</span>
+            <span id="hud-best-lap" style="color:#fcd34d; font-weight:800;">--:--.--</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Mario Kart ? Grocery Item Roulette Slot -->
+      <div class="interactive">
+        <button id="btn-hud-item" class="item-slot-btn" title="Click or Press E / F / Enter to Use Item">
+          <div id="hud-item-box" class="item-icon-frame">❓</div>
+          <div style="text-align:left;">
+            <span style="font-size:9px; font-weight:900; color:#fcd34d; display:block; letter-spacing:0.06em;">GROCERY ITEM [E]</span>
+            <span id="hud-item-name" style="font-size:13px; font-weight:900; display:block;">No Item</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Right: Adaptive AI Info + Reset & Exit Buttons -->
+      <div class="hud-stat-group interactive">
+        <div class="hud-box" style="text-align:right;">
+          <span id="hud-track-name" style="font-size:10px; color:#94a3b8; font-weight:800; display:block; text-transform:uppercase;">Produce Paradise</span>
+          <span id="hud-ai-difficulty" style="font-size:12px; font-weight:900; color:var(--amber);">AI: Beginner (Lap-Adaptive)</span>
+        </div>
+        <button id="btn-hud-reset" class="btn-standard" style="padding:9px 12px; color:#fcd34d;" title="Reset Cart to Track (Key: R)">↺ Reset</button>
+        <button id="btn-hud-exit" class="btn-standard btn-danger" style="padding:9px 12px;">Exit</button>
+      </div>
+    </div>
+
+    <!-- Center Screen Announcements -->
+    <div class="hud-center-stage">
+      <div id="hud-countdown" class="arcade-title hidden">3</div>
+      <div id="hud-banner-msg" class="arcade-title hidden">FINAL LAP!</div>
+      <div id="hud-trick-popup" class="hidden">
+        <span>🤸</span>
+        <span id="hud-trick-text">360° BACKFLIP! +500</span>
+      </div>
+      <div id="hud-drift-popup" class="hidden">
+        <span>🔥 DRIFTING</span>
+        <span id="hud-drift-live" style="font-family:monospace; font-size:16px;">+0</span>
+      </div>
+    </div>
+
+    <!-- Bottom HUD Bar: Mini-Map, Interactive Control Deck, Drift & Speedometer -->
+    <div class="hud-bottom-bar">
+      <!-- Bottom Left: 2D Circuit Mini-Map -->
+      <div class="hud-box" style="padding:8px; display:flex; flex-direction:column; align-items:center;">
+        <span style="font-size:9px; font-weight:900; text-transform:uppercase; color:#94a3b8; margin-bottom:4px;">Aisle Radar</span>
+        <canvas id="minimap-canvas" width="112" height="112" style="border-radius:10px; background:#020617; border:1px solid #1e293b;"></canvas>
+      </div>
+
+      <!-- Bottom Center: Interactive WASD / Touch Pedal & Action Deck -->
+      <div class="pedal-deck interactive">
+        <button id="ctrl-left" class="ctrl-key-btn" title="Steer Left (A / Left Arrow)">◀ A</button>
+        <button id="ctrl-up" class="ctrl-key-btn" title="Accelerate (W / Up Arrow)">▲ W</button>
+        <button id="ctrl-down" class="ctrl-key-btn" title="Brake / Reverse (S / Down Arrow)">▼ S</button>
+        <button id="ctrl-right" class="ctrl-key-btn" title="Steer Right (D / Right Arrow)">D ▶</button>
+        <button id="ctrl-drift" class="ctrl-key-btn" style="background:#d97706; color:#0f172a; border-color:#fde68a;" title="Drift & Air Flip (Space / Shift)">DRIFT</button>
+        <button id="ctrl-flip" class="ctrl-key-btn" style="background:#7c3aed; border-color:#ddd6fe;" title="Mid-Air 360° Flip (Q / Space)">🤸 FLIP</button>
+        <button id="ctrl-autogas" class="ctrl-key-btn" title="Toggle Automatic Throttle">AUTO-GAS: OFF</button>
+      </div>
+
+      <!-- Bottom Right: Style Points & Speedometer -->
+      <div class="hud-stat-group">
+        <div class="hud-box" style="text-align:right;">
+          <span style="font-size:10px; font-weight:900; color:var(--amber); display:block;">STYLE & DRIFT PTS</span>
+          <div id="hud-total-drift" style="font-family:monospace; font-size:19px; font-weight:900;">0</div>
+          <div class="boost-meter-bg">
+            <div id="hud-boost-bar" class="boost-meter-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-box emerald" style="text-align:center; min-width:92px;">
+          <div id="hud-speed" class="arcade-title" style="font-size:32px; line-height:1;">0</div>
+          <span style="font-size:10px; font-weight:900; color:#34d399; letter-spacing:0.08em;">MPH</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- 6. POST-RACE RESULTS SCREEN                                       -->
+  <!-- ================================================================= -->
+  <div id="results-screen" class="ui-layer screen-overlay hidden">
+    <div class="modal-card interactive" style="max-width:650px;">
+      <div class="modal-header">
+        <div style="font-size:11px; font-weight:900; text-transform:uppercase; color:#fef3c7;">Checkered Flag At Checkout!</div>
+        <h2 id="results-headline" class="arcade-title" style="font-size:32px; margin:4px 0 0 0; color:#ffffff;">1ST PLACE VICTORY!</h2>
+      </div>
+
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:16px;">
+        <div class="panel-box" style="text-align:center; border-color:#10b981; background:rgba(16,185,129,0.12);">
+          <div id="results-ai-text" style="font-size:13px; font-weight:800; color:#6ee7b7; line-height:1.45;">
+            Great driving! AI bots adapted to your best lap time.
+          </div>
+        </div>
+
+        <div style="border:1px solid #334155; border-radius:14px; overflow:hidden; background:#020617;">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>Pos</th>
+                <th>Racer</th>
+                <th style="text-align:right;">Total Time</th>
+                <th style="text-align:right;">Best Lap</th>
+                <th style="text-align:right;">Style Pts</th>
+              </tr>
+            </thead>
+            <tbody id="results-table-body"></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; gap:12px;">
+          <button id="btn-results-restart" class="btn-standard btn-primary" style="flex:1; padding:14px; font-size:14px;">🔄 RACE AGAIN</button>
+          <button id="btn-results-menu" class="btn-standard" style="flex:1; padding:14px; font-size:14px;">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================= -->
+  <!-- MAIN GAME LOGIC & MULTIPLAYER MODULE                              -->
+  <!-- ================================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /********************************************************************
+     * 0. CENTRALIZED SCREEN MANAGER (PREVENTS OVERLAPPING UI)
+     ********************************************************************/
+    const ALL_SCREENS = {
+      menu: document.getElementById('menu-screen'),
+      maps: document.getElementById('map-select-screen'),
+      join: document.getElementById('join-modal-screen'),
+      lobby: document.getElementById('lobby-screen'),
+      hud: document.getElementById('hud-screen'),
+      results: document.getElementById('results-screen')
+    };
+
+    function showScreen(name) {
+      Object.keys(ALL_SCREENS).forEach((key) => {
+        if (ALL_SCREENS[key]) {
+          if (key === name) {
+            ALL_SCREENS[key].classList.remove('hidden');
+          } else {
+            ALL_SCREENS[key].classList.add('hidden');
+          }
+        }
+      });
+      if (document.activeElement && document.activeElement.blur) {
+        document.activeElement.blur();
+      }
+      window.focus();
+    }
+
+    /********************************************************************
+     * 1. SYNTHESIZED WEB AUDIO SOUND ENGINE
+     ********************************************************************/
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.squealGain = null;
+        this.squealOsc = null;
+      }
+
+      init() {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          return;
+        }
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+          this.squealOsc = this.ctx.createOscillator();
+          this.squealGain = this.ctx.createGain();
+          this.squealOsc.type = 'sawtooth';
+          this.squealOsc.frequency.value = 700;
+          this.squealGain.gain.value = 0;
+          this.squealOsc.connect(this.squealGain);
+          this.squealGain.connect(this.ctx.destination);
+          this.squealOsc.start();
+        } catch (e) {
+          // Ignore audio restriction errors
+        }
+      }
+
+      setDriftSqueal(active, intensity = 0.5) {
+        if (!this.ctx || this.muted || !this.squealGain) return;
+        try {
+          const now = this.ctx.currentTime;
+          if (active) {
+            this.squealOsc.frequency.setTargetAtTime(600 + Math.sin(now * 24) * 80 + intensity * 160, now, 0.05);
+            this.squealGain.gain.setTargetAtTime(0.04 * Math.min(1, intensity), now, 0.05);
+          } else {
+            this.squealGain.gain.setTargetAtTime(0, now, 0.06);
+          }
+        } catch (e) {}
+      }
+
+      playTone(freq, duration = 0.14, type = 'sine', vol = 0.12) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {}
+      }
+
+      playCountdown(isGo = false) {
+        if (isGo) this.playTone(880, 0.32, 'triangle', 0.18);
+        else this.playTone(440, 0.16, 'sine', 0.14);
+      }
+
+      playBoost() {
+        this.playTone(320, 0.12, 'sawtooth', 0.12);
+        setTimeout(() => this.playTone(640, 0.22, 'sawtooth', 0.14), 80);
+      }
+
+      playJump() {
+        this.playTone(240, 0.1, 'triangle', 0.14);
+        setTimeout(() => this.playTone(480, 0.16, 'triangle', 0.14), 70);
+      }
+
+      playLand() {
+        this.playTone(95, 0.12, 'square', 0.12);
+      }
+
+      playLap() {
+        this.playTone(523.25, 0.11, 'triangle', 0.14);
+        setTimeout(() => this.playTone(659.25, 0.11, 'triangle', 0.14), 100);
+        setTimeout(() => this.playTone(783.99, 0.22, 'triangle', 0.16), 200);
+      }
+
+      playItemBox() {
+        [440, 554, 659, 880].forEach((n, i) => {
+          setTimeout(() => this.playTone(n, 0.08, 'sine', 0.13), i * 50);
+        });
+      }
+
+      playFlipComplete() {
+        this.playTone(587.33, 0.1, 'triangle', 0.15);
+        setTimeout(() => this.playTone(880, 0.18, 'triangle', 0.18), 85);
+      }
+
+      playSpinOut() {
+        this.playTone(310, 0.12, 'sawtooth', 0.14);
+        setTimeout(() => this.playTone(195, 0.18, 'sawtooth', 0.14), 100);
+      }
+
+      playVictory() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+          setTimeout(() => this.playTone(n, 0.2, 'triangle', 0.16), i * 115);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /********************************************************************
+     * 2. SIX WIDE GROCERY STORE MAPS & ? ITEM BOX DEFINITIONS
+     ********************************************************************/
+    const GROCERY_ITEMS = [
+      { id: 'cola_jet', name: '2-Liter Cola Jet', icon: '🥤', desc: 'Fizzy Rocket Turbo Boost!' },
+      { id: 'banana', name: 'Giant Banana Peel', icon: '🍌', desc: 'Drop a slippery banana behind you!' },
+      { id: 'hotsauce', name: 'Homing Hot Sauce', icon: '🌶️', desc: 'Seeks the rival cart ahead!' },
+      { id: 'vip_star', name: 'Golden Coupon Star', icon: '⭐', desc: 'Invincible Mega-Speed for 6s!' }
+    ];
+
+    const MAPS = [
+      {
+        id: 'produce',
+        index: 1,
+        name: '1. Produce Paradise',
+        aisleSign: 'FRESH PRODUCE • AISLE 1',
+        difficulty: 'Easy',
+        grip: 0.94,
+        trackWidth: 30,
+        floorColor: 0x1e3a2a,
+        trackColor: 0x263445,
+        borderColor: 0x22c55e,
+        ambientColor: 0xecfdf5,
+        desc: 'Extra-wide circuit through vibrant fruit & vegetable displays with big stunt flip ramps and floating ? Item Boxes.',
+        points: [
+          [0, -95], [70, -95], [115, -50], [105, 25], [50, 50],
+          [80, 105], [20, 135], [-60, 115], [-105, 60], [-70, 5],
+          [-115, -50], [-70, -95]
+        ],
+        rampSegments: [0.15, 0.40, 0.65, 0.88],
+        boostSegments: [0.28, 0.52, 0.78],
+        itemBoxSegments: [0.07, 0.33, 0.58, 0.82]
+      },
+      {
+        id: 'frozen',
+        index: 2,
+        name: '2. Frozen Frenzy',
+        aisleSign: 'FROZEN FOODS • SUB-ZERO',
+        difficulty: 'Medium',
+        grip: 0.80,
+        trackWidth: 31,
+        floorColor: 0x0c233a,
+        trackColor: 0x163352,
+        borderColor: 0x38bdf8,
+        ambientColor: 0xe0f2fe,
+        desc: 'Wide sub-zero icy freezer avenues with glowing glass cabinets, long drift corners, flip ramps, and ? Item Boxes.',
+        points: [
+          [0, -110], [95, -110], [120, -80], [120, -10], [45, -10],
+          [45, 50], [115, 50], [115, 115], [-90, 115], [-115, 80],
+          [-115, -80], [-85, -110]
+        ],
+        rampSegments: [0.18, 0.48, 0.75, 0.92],
+        boostSegments: [0.08, 0.35, 0.62],
+        itemBoxSegments: [0.12, 0.40, 0.68, 0.85]
+      },
+      {
+        id: 'checkout',
+        index: 3,
+        name: '3. Checkout Chaos',
+        aisleSign: 'EXPRESS CHECKOUT • 10 ITEMS',
+        difficulty: 'Medium',
+        grip: 0.92,
+        trackWidth: 29,
+        floorColor: 0x2d232e,
+        trackColor: 0x1f2430,
+        borderColor: 0xf59e0b,
+        ambientColor: 0xfef3c7,
+        desc: 'Wide open checkout speedway with neon lane signs, high-flying conveyor stunt ramps, and double ? Item Box rows.',
+        points: [
+          [0, -115], [90, -115], [130, -70], [75, -25], [130, 20],
+          [80, 80], [115, 125], [-20, 130], [-105, 100], [-65, 30],
+          [-125, -20], [-90, -100]
+        ],
+        rampSegments: [0.12, 0.36, 0.58, 0.82],
+        boostSegments: [0.25, 0.50, 0.72, 0.92],
+        itemBoxSegments: [0.06, 0.30, 0.53, 0.76]
+      },
+      {
+        id: 'bakery',
+        index: 4,
+        name: '4. Bakery Run',
+        aisleSign: 'ARTISAN BAKERY • HOT OVENS',
+        difficulty: 'Medium',
+        grip: 0.95,
+        trackWidth: 32,
+        floorColor: 0x3b2316,
+        trackColor: 0x2e211b,
+        borderColor: 0xf97316,
+        ambientColor: 0xffedd5,
+        desc: 'Super-wide sweeping bakery curves built for massive 360° backflips, frontflips, and full-throttle item battles!',
+        points: [
+          [0, -120], [95, -105], [140, -30], [115, 60], [40, 125],
+          [-50, 125], [-125, 70], [-140, -15], [-95, -100]
+        ],
+        rampSegments: [0.14, 0.32, 0.52, 0.70, 0.88],
+        boostSegments: [0.22, 0.42, 0.62, 0.80],
+        itemBoxSegments: [0.08, 0.27, 0.47, 0.66, 0.84]
+      },
+      {
+        id: 'warehouse',
+        index: 5,
+        name: '5. Warehouse Dash',
+        aisleSign: 'STOCKROOM & LOADING DOCK',
+        difficulty: 'Hard',
+        grip: 0.90,
+        trackWidth: 29,
+        floorColor: 0x1c1c22,
+        trackColor: 0x2c2f36,
+        borderColor: 0xeab308,
+        ambientColor: 0xf3f4f6,
+        desc: 'Towering steel pallet racks framing wide top-speed stockroom straights with huge air-launch loading ramps.',
+        points: [
+          [0, -135], [130, -135], [150, -95], [150, 90], [110, 130],
+          [40, 130], [20, 30], [-30, 30], [-50, 130], [-120, 130],
+          [-150, 85], [-150, -95], [-120, -135]
+        ],
+        rampSegments: [0.09, 0.25, 0.45, 0.72, 0.90],
+        boostSegments: [0.17, 0.35, 0.60, 0.82],
+        itemBoxSegments: [0.05, 0.21, 0.39, 0.66, 0.85]
+      },
+      {
+        id: 'megastore',
+        index: 6,
+        name: '6. Mega Store Circuit',
+        aisleSign: 'MEGA HYPERMARKET CHAMPIONSHIP',
+        difficulty: 'Expert',
+        grip: 0.91,
+        trackWidth: 31,
+        floorColor: 0x17143a,
+        trackColor: 0x252159,
+        borderColor: 0xec4899,
+        ambientColor: 0xfce7f3,
+        desc: 'The ultimate wide-aisle hypermarket marathon combining Produce, Freezer, Bakery, Warehouse, and 6 mega flip ramps!',
+        points: [
+          [0, -155], [115, -155], [170, -105], [140, -30], [185, 45],
+          [135, 130], [50, 165], [-15, 100], [-80, 160], [-160, 120],
+          [-180, 35], [-110, -20], [-175, -90], [-120, -155]
+        ],
+        rampSegments: [0.10, 0.26, 0.42, 0.58, 0.74, 0.90],
+        boostSegments: [0.05, 0.18, 0.34, 0.50, 0.66, 0.82],
+        itemBoxSegments: [0.07, 0.22, 0.38, 0.54, 0.70, 0.86]
+      }
+    ];
+
+    /********************************************************************
+     * 3. LAP-TIME ADAPTIVE AI SYSTEM (SLOWER START & TRUE PACE SCALING)
+     ********************************************************************/
+    const PLAYER_BASE_TOP_SPEED = 56; // Player's natural cruise speed (before +18 boost)
+
+    // AI Tiers are now significantly slower at baseline and scale strictly from player lap times
+    const AI_TIERS = [
+      {
+        name: 'Beginner',
+        baseSpeedRatio: 0.60,   // ~60% of player top speed (very chill & easy to overtake)
+        paceMatchRatio: 0.92,   // Matches 92% of player's actual measured lap pace
+        lookAhead: 0.026,
+        cornerSpeed: 0.76,
+        maxLeadAllowed: 0.015   // Softly yields if more than 1.5% of a lap ahead of player
+      },
+      {
+        name: 'Intermediate',
+        baseSpeedRatio: 0.71,   // ~71% of player top speed
+        paceMatchRatio: 0.96,   // Matches 96% of player's actual measured lap pace
+        lookAhead: 0.023,
+        cornerSpeed: 0.84,
+        maxLeadAllowed: 0.035
+      },
+      {
+        name: 'Advanced',
+        baseSpeedRatio: 0.79,   // ~79% of player top speed
+        paceMatchRatio: 0.99,   // Matches 99% of player's actual measured lap pace
+        lookAhead: 0.020,
+        cornerSpeed: 0.90,
+        maxLeadAllowed: 0.065
+      },
+      {
+        name: 'Expert',
+        baseSpeedRatio: 0.86,   // ~86% of player top speed (still capped below player top speed + boosts!)
+        paceMatchRatio: 1.02,
+        lookAhead: 0.018,
+        cornerSpeed: 0.95,
+        maxLeadAllowed: 0.12
+      }
+    ];
+
+    // Individual bot personalities so the 3 bots spread out naturally instead of clumping
+    const AI_PROFILES = [
+      { id: 'ai_1', name: 'Aisle Bandit', color: '#3b82f6', individualFactor: 1.00 },
+      { id: 'ai_2', name: 'Coupon Queen', color: '#10b981', individualFactor: 0.95 },
+      { id: 'ai_3', name: 'Express 10', color: '#a855f7', individualFactor: 0.90 }
+    ];
+
+    const playerStats = {
+      name: 'CartRacer',
+      color: '#ef4444',
+      aiTierIndex: 0,           // Starts at 0 (Beginner)
+      adaptiveMode: true,       // True = automatically scales from player lap times
+      bestLaps: {},             // mapId -> best lap seconds
+      lastLaps: {},             // mapId -> most recent lap seconds
+      targetBotSpeedByMap: {},  // mapId -> calibrated bot target speed in units/sec
+      wins: 0
+    };
+
+    /**
+     * Evaluate a completed player lap time (in seconds) on the current track
+     * and calibrate AI tier & target speed to match the player's actual driving pace.
+     */
+    function calibrateAIFromPlayerLapTime(mapId, lapSeconds, trackLengthUnits) {
+      // Ignore AFK or anomalous 2-minute laps for upward scaling, just keep Beginner
+      const clampedLap = THREE.MathUtils.clamp(lapSeconds, 14, 95);
+      playerStats.lastLaps[mapId] = clampedLap;
+
+      // Calculate the player's true average speed over that lap: units / second
+      const playerAvgSpeed = trackLengthUnits / clampedLap;
+
+      if (playerStats.adaptiveMode) {
+        // Determine AI tier directly from how fast the player's lap time was
+        // (Standard 750-unit grocery track takes ~18-24s at full boost, ~28-35s normal, >38s casual)
+        const normalizedLapFor750 = clampedLap * (750 / Math.max(450, trackLengthUnits));
+
+        if (normalizedLapFor750 > 37) {
+          playerStats.aiTierIndex = 0; // Beginner
+        } else if (normalizedLapFor750 > 30) {
+          playerStats.aiTierIndex = 1; // Intermediate
+        } else if (normalizedLapFor750 > 25) {
+          playerStats.aiTierIndex = 2; // Advanced
+        } else {
+          playerStats.aiTierIndex = 3; // Expert
+        }
+      }
+
+      const tier = AI_TIERS[playerStats.aiTierIndex];
+      // Calibrate bot target speed to the player's measured average lap speed,
+      // strictly clamped between a chill floor (26 u/s) and a beatable ceiling (86% of player max)
+      const desiredBotSpeed = playerAvgSpeed * tier.paceMatchRatio;
+      const minBotSpeed = PLAYER_BASE_TOP_SPEED * 0.50; // 28 u/s
+      const maxBotSpeed = PLAYER_BASE_TOP_SPEED * 0.87; // 48.7 u/s (player does 56 + 18 boost = 74)
+      playerStats.targetBotSpeedByMap[mapId] = THREE.MathUtils.clamp(desiredBotSpeed, minBotSpeed, maxBotSpeed);
+
+      updateMenuUI();
+      updateAIBadgeOnHUD();
+    }
+
+    function getActiveBotTopSpeed(cart) {
+      const tier = AI_TIERS[playerStats.aiTierIndex];
+      const profile = AI_PROFILES[cart.aiIndex] || AI_PROFILES[0];
+      const calibratedSpeed = playerStats.targetBotSpeedByMap[activeMap.id];
+
+      let baseBotSpeed;
+      if (calibratedSpeed && playerStats.adaptiveMode) {
+        // Use the speed calibrated directly from the player's recorded lap time!
+        baseBotSpeed = calibratedSpeed;
+      } else {
+        // First lap (before any lap time is recorded) or manual tier mode:
+        // Start noticeably slower (~58%-60% in Beginner) so the player can easily take the lead
+        baseBotSpeed = PLAYER_BASE_TOP_SPEED * tier.baseSpeedRatio;
+      }
+
+      // Apply individual bot personality offset (100%, 95%, 90%)
+      return baseBotSpeed * profile.individualFactor;
+    }
+
+    function updateAIBadgeOnHUD() {
+      const el = document.getElementById('hud-ai-difficulty');
+      if (!el) return;
+      const tier = AI_TIERS[playerStats.aiTierIndex];
+      const refLap = playerStats.lastLaps[activeMap.id] || playerStats.bestLaps[activeMap.id];
+      if (playerStats.adaptiveMode) {
+        el.textContent = refLap
+          ? `AI: ${tier.name} (Matched to ${formatTime(refLap)} lap)`
+          : `AI: ${tier.name} (Learning Your Lap Pace)`;
+      } else {
+        el.textContent = `AI: ${tier.name} (Manual Tier)`;
+      }
+    }
+
+    /********************************************************************
+     * 4. MULTIPLAYER STATE (FIREBASE + BROADCASTCHANNEL FALLBACK)
+     ********************************************************************/
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'cart-circuit-default';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let firebaseReady = false;
+    let localChannel = null;
+
+    try {
+      localChannel = new BroadcastChannel('cart_circuit_party_sync');
+    } catch (e) {}
+
+    let mpState = {
+      active: false,
+      roomCode: null,
+      isHost: false,
+      isReady: true,
+      fillWithAI: true,
+      lobbyUnsub: null,
+      playersUnsub: null,
+      lastSyncSent: 0,
+      remotePlayers: {},
+      roomData: null,
+      localUid: 'local_' + Math.random().toString(36).substring(2, 9)
+    };
+
+    async function initFirebase() {
+      const dot = document.getElementById('net-dot');
+      const txt = document.getElementById('net-text');
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          dot.style.background = '#10b981';
+          txt.textContent = 'Ready (Local & Tab Party)';
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (currentUser) {
+          firebaseReady = true;
+          mpState.localUid = currentUser.uid;
+          dot.style.background = '#10b981';
+          txt.textContent = 'Online Multiplayer Ready';
+        }
+      } catch (err) {
+        dot.style.background = '#10b981';
+        txt.textContent = 'Solo & Tab Party Ready';
+      }
+    }
+
+    if (localChannel) {
+      localChannel.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg || !mpState.active || msg.roomCode !== mpState.roomCode) return;
+        if (msg.type === 'PLAYER_STATE') {
+          mpState.remotePlayers[msg.payload.uid] = msg.payload;
+          updateLobbyUI();
+          syncRemotePlayerTo3DCart(msg.payload);
+        } else if (msg.type === 'ROOM_UPDATE') {
+          mpState.roomData = msg.payload;
+          mpState.fillWithAI = msg.payload.fillWithAI !== false;
+          const foundMap = MAPS.find(m => m.id === msg.payload.mapId);
+          if (foundMap && foundMap.id !== activeMap.id) {
+            activeMap = foundMap;
+            buildMapEnvironment(activeMap);
+            updateMenuUI();
+          }
+          updateLobbyUI();
+          if (msg.payload.status === 'racing' && gameState === 'MENU') {
+            startRaceSession();
+          }
+        }
+      };
+    }
+
+    function syncRemotePlayerTo3DCart(pData) {
+      if (!pData || pData.uid === mpState.localUid) return;
+      if (gameState !== 'RACING' && gameState !== 'COUNTDOWN') return;
+      let rCart = racers.find(r => r.id === pData.uid);
+      if (!rCart) {
+        rCart = new CartRacer(pData.uid, pData.name, pData.color, false, false);
+        racers.push(rCart);
+      }
+      rCart.targetPos.set(pData.x || 0, pData.y || 0, pData.z || 0);
+      rCart.targetHeading = pData.heading || 0;
+      rCart.driftAngle = pData.driftAngle || 0;
+      rCart.lap = pData.lap || 1;
+      rCart.totalProgress = pData.totalProgress || 0;
+      rCart.finished = !!pData.finished;
+      rCart.finishTime = pData.finishTime || 0;
+      rCart.totalDriftScore = pData.totalDriftScore || 0;
+    }
+
+    /********************************************************************
+     * 5. THREE.JS SCENE, CAMERA & 3D GROCERY KART BUILDER
+     ********************************************************************/
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+    scene.fog = new THREE.FogExp2(0x0f172a, 0.0028);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 650);
+    camera.position.set(0, 12, -25);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.88);
+    dirLight.position.set(80, 140, 60);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 10;
+    dirLight.shadow.camera.far = 350;
+    const d = 160;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    scene.add(dirLight);
+
+    let environmentGroup = new THREE.Group();
+    scene.add(environmentGroup);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function makeSignTexture(text, bgHex = '#1e293b', borderHex = '#f59e0b', textHex = '#ffffff') {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = borderHex;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, 502, 118);
+      ctx.fillStyle = textHex;
+      ctx.font = '900 34px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 64);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeCheckerTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 64;
+      const ctx = c.getContext('2d');
+      const size = 16;
+      for (let y = 0; y < 64; y += size) {
+        for (let x = 0; x < 256; x += size) {
+          ctx.fillStyle = ((x / size + y / size) % 2 === 0) ? '#ffffff' : '#0f172a';
+          ctx.fillRect(x, y, size, size);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeQuestionBoxTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 256, 256);
+      grad.addColorStop(0, '#f59e0b');
+      grad.addColorStop(0.35, '#ec4899');
+      grad.addColorStop(0.7, '#8b5cf6');
+      grad.addColorStop(1, '#06b6d4');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(10, 10, 236, 236);
+
+      ctx.fillStyle = '#fef08a';
+      [[28,28],[228,28],[28,228],[228,228]].forEach(([x,y]) => {
+        ctx.beginPath();
+        ctx.arc(x, y, 8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.font = '900 155px Fredoka, Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.fillText('?', 134, 138);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('?', 128, 132);
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeSupermarketFloorTexture(baseHex) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#' + new THREE.Color(baseHex).getHexString();
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 3;
+      for (let i = 0; i <= 256; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(45, 45);
+      return tex;
+    }
+
+    function createShoppingCartMesh(accentColorHex = '#ef4444') {
+      const root = new THREE.Group();
+      const chassis = new THREE.Group();
+      const stuntPivot = new THREE.Group();
+      stuntPivot.position.set(0, 1.1, 0);
+      chassis.add(stuntPivot);
+
+      const visualGroup = new THREE.Group();
+      visualGroup.position.set(0, -1.1, 0);
+      stuntPivot.add(visualGroup);
+      root.add(chassis);
+
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.85, roughness: 0.18 });
+      const wireMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.75, roughness: 0.25, wireframe: true });
+      const accentMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(accentColorHex), roughness: 0.25, metalness: 0.2 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(accentColorHex) });
+      const tireMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
+
+      const baseFrame = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 2.9), chromeMat);
+      baseFrame.position.y = 0.45;
+      baseFrame.castShadow = true;
+      visualGroup.add(baseFrame);
+
+      const underGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 2.75), glowMat);
+      underGlow.rotation.x = Math.PI / 2;
+      underGlow.position.y = 0.12;
+      visualGroup.add(underGlow);
+
+      const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.24, 0.45), accentMat);
+      frontBumper.position.set(0, 0.48, 1.5);
+      visualGroup.add(frontBumper);
+
+      const basketGeo = new THREE.BoxGeometry(1.95, 1.28, 2.65, 7, 5, 9);
+      const basketWire = new THREE.Mesh(basketGeo, wireMat);
+      basketWire.position.set(0, 1.48, 0.12);
+      basketWire.castShadow = true;
+      visualGroup.add(basketWire);
+
+      const innerMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(accentColorHex),
+        transparent: true,
+        opacity: 0.24,
+        side: THREE.DoubleSide
+      });
+      const basketInner = new THREE.Mesh(new THREE.BoxGeometry(1.88, 1.2, 2.55), innerMat);
+      basketInner.position.copy(basketWire.position);
+      visualGroup.add(basketInner);
+
+      const topRim = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.14, 2.75), accentMat);
+      topRim.position.set(0, 2.12, 0.12);
+      visualGroup.add(topRim);
+
+      const nozzleGeo = new THREE.CylinderGeometry(0.16, 0.22, 0.65, 12);
+      const nozzleL = new THREE.Mesh(nozzleGeo, chromeMat);
+      nozzleL.rotation.x = Math.PI / 2.2;
+      nozzleL.position.set(-0.55, 0.72, -1.55);
+      visualGroup.add(nozzleL);
+
+      const nozzleR = nozzleL.clone();
+      nozzleR.position.x = 0.55;
+      visualGroup.add(nozzleR);
+
+      const strutL = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.95, 8), chromeMat);
+      strutL.position.set(-0.92, 1.38, -1.32);
+      strutL.rotation.x = -0.18;
+      visualGroup.add(strutL);
+
+      const strutR = strutL.clone();
+      strutR.position.x = 0.92;
+      visualGroup.add(strutR);
+
+      const handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 2.1, 12), accentMat);
+      handleBar.rotation.z = Math.PI / 2;
+      handleBar.position.set(0, 2.28, -1.52);
+      visualGroup.add(handleBar);
+
+      const cerealBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.6, 0.85, 0.35),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 })
+      );
+      cerealBox.position.set(-0.45, 1.35, 0.55);
+      cerealBox.rotation.y = 0.28;
+      visualGroup.add(cerealBox);
+
+      const colaBottle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.24, 0.85, 12),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.2 })
+      );
+      colaBottle.position.set(0.45, 1.35, 0.45);
+      visualGroup.add(colaBottle);
+
+      const baguette = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.11, 1.25, 10),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 })
+      );
+      baguette.position.set(-0.35, 1.65, -0.35);
+      baguette.rotation.set(0.35, 0.1, 0.2);
+      visualGroup.add(baguette);
+
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 14), accentMat);
+      helmet.position.set(0, 2.15, -0.25);
+      visualGroup.add(helmet);
+
+      const visor = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.22, 0.35),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9, roughness: 0.1 })
+      );
+      visor.position.set(0, 2.18, 0.05);
+      visualGroup.add(visor);
+
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.75, 6), chromeMat);
+      pole.position.set(0.92, 2.85, -1.25);
+      visualGroup.add(pole);
+
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.48, 0.85), accentMat);
+      flag.position.set(0.92, 3.45, -1.62);
+      visualGroup.add(flag);
+
+      const wheels = [];
+      const wheelPositions = [
+        [-1.02, 0.30, 1.22],
+        [1.02, 0.30, 1.22],
+        [-1.02, 0.32, -1.12],
+        [1.02, 0.32, -1.12]
+      ];
+
+      wheelPositions.forEach((pos) => {
+        const casterPivot = new THREE.Group();
+        casterPivot.position.set(pos[0], pos[1], pos[2]);
+
+        const wheelMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.26, 16), tireMat);
+        wheelMesh.rotation.z = Math.PI / 2;
+        casterPivot.add(wheelMesh);
+
+        const hubMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.28, 12), chromeMat);
+        hubMesh.rotation.z = Math.PI / 2;
+        casterPivot.add(hubMesh);
+
+        visualGroup.add(casterPivot);
+        wheels.push({ pivot: casterPivot, tire: wheelMesh });
+      });
+
+      const sparkMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+      const sparkL = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.85, 10), sparkMat);
+      sparkL.rotation.x = -Math.PI / 2;
+      sparkL.position.set(-0.55, 0.65, -2.0);
+      sparkL.visible = false;
+      visualGroup.add(sparkL);
+
+      const sparkR = sparkL.clone();
+      sparkR.position.x = 0.55;
+      visualGroup.add(sparkR);
+
+      return {
+        root,
+        chassis,
+        stuntPivot,
+        wheels,
+        sparkL,
+        sparkR,
+        sparkMat,
+        accentMat,
+        glowMat
+      };
+    }
+
+    /********************************************************************
+     * 6. WIDE TRACK SPLINE, ? ITEM BOXES & STUNT RAMPS BUILDER
+     ********************************************************************/
+    let activeMap = MAPS[0];
+    let trackCurve = null;
+    let trackLengthUnits = 750;
+    let trackSamples = [];
+    let trackRamps = [];
+    let trackBoosts = [];
+    let trackItemBoxes = [];
+    let activeHazards = [];
+
+    const questionBoxTex = makeQuestionBoxTexture();
+
+    function buildMapEnvironment(mapDef) {
+      activeMap = mapDef;
+
+      scene.remove(environmentGroup);
+      environmentGroup = new THREE.Group();
+      scene.add(environmentGroup);
+
+      trackSamples = [];
+      trackRamps = [];
+      trackBoosts = [];
+      trackItemBoxes = [];
+      activeHazards = [];
+
+      ambientLight.color.setHex(mapDef.ambientColor);
+
+      const floorTex = makeSupermarketFloorTexture(mapDef.floorColor);
+      const floorGeo = new THREE.PlaneGeometry(800, 800);
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: floorTex,
+        roughness: mapDef.id === 'frozen' ? 0.12 : 0.35,
+        metalness: mapDef.id === 'frozen' ? 0.4 : 0.15
+      });
+      const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.position.y = -0.05;
+      floorMesh.receiveShadow = true;
+      environmentGroup.add(floorMesh);
+
+      const vecPoints = mapDef.points.map(p => new THREE.Vector3(p[0], 0, p[1]));
+      trackCurve = new THREE.CatmullRomCurve3(vecPoints, true, 'catmullrom', 0.45);
+      trackLengthUnits = trackCurve.getLength();
+
+      const numSamples = 380;
+      const halfW = mapDef.trackWidth / 2;
+
+      const roadPositions = [];
+      const roadIndices = [];
+      const centerLinePos = [];
+      const centerLineIndices = [];
+      const leftCurbPos = [];
+      const rightCurbPos = [];
+      const curbIndices = [];
+
+      for (let i = 0; i <= numSamples; i++) {
+        const t = (i % numSamples) / numSamples;
+        const pt = trackCurve.getPointAt(t);
+        const tangent = trackCurve.getTangentAt(t).normalize();
+        const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+
+        if (i < numSamples) {
+          trackSamples.push({ pt, tangent, normal, t });
+        }
+
+        const leftPt = pt.clone().addScaledVector(normal, halfW);
+        const rightPt = pt.clone().addScaledVector(normal, -halfW);
+
+        roadPositions.push(leftPt.x, 0.02, leftPt.z);
+        roadPositions.push(rightPt.x, 0.02, rightPt.z);
+
+        const cL = pt.clone().addScaledVector(normal, 0.55);
+        const cR = pt.clone().addScaledVector(normal, -0.55);
+        centerLinePos.push(cL.x, 0.04, cL.z, cR.x, 0.04, cR.z);
+
+        const curbOutL = pt.clone().addScaledVector(normal, halfW + 1.4);
+        const curbOutR = pt.clone().addScaledVector(normal, -(halfW + 1.4));
+
+        leftCurbPos.push(leftPt.x, 0.45, leftPt.z, curbOutL.x, 0.45, curbOutL.z);
+        rightCurbPos.push(rightPt.x, 0.45, rightPt.z, curbOutR.x, 0.45, curbOutR.z);
+
+        if (i < numSamples) {
+          const base = i * 2;
+          roadIndices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+          centerLineIndices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+          curbIndices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+        }
+      }
+
+      const roadGeo = new THREE.BufferGeometry();
+      roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(roadPositions, 3));
+      roadGeo.setIndex(roadIndices);
+      roadGeo.computeVertexNormals();
+      const roadMat = new THREE.MeshStandardMaterial({
+        color: mapDef.trackColor,
+        roughness: mapDef.id === 'frozen' ? 0.16 : 0.48,
+        metalness: 0.15,
+        side: THREE.DoubleSide
+      });
+      const roadMesh = new THREE.Mesh(roadGeo, roadMat);
+      roadMesh.receiveShadow = true;
+      environmentGroup.add(roadMesh);
+
+      const centerGeo = new THREE.BufferGeometry();
+      centerGeo.setAttribute('position', new THREE.Float32BufferAttribute(centerLinePos, 3));
+      centerGeo.setIndex(centerLineIndices);
+      const centerMat = new THREE.MeshBasicMaterial({
+        color: mapDef.borderColor,
+        transparent: true,
+        opacity: 0.35,
+        side: THREE.DoubleSide
+      });
+      environmentGroup.add(new THREE.Mesh(centerGeo, centerMat));
+
+      const curbMat = new THREE.MeshStandardMaterial({
+        color: mapDef.borderColor,
+        roughness: 0.3,
+        side: THREE.DoubleSide
+      });
+
+      const leftCurbGeo = new THREE.BufferGeometry();
+      leftCurbGeo.setAttribute('position', new THREE.Float32BufferAttribute(leftCurbPos, 3));
+      leftCurbGeo.setIndex(curbIndices);
+      leftCurbGeo.computeVertexNormals();
+      environmentGroup.add(new THREE.Mesh(leftCurbGeo, curbMat));
+
+      const rightCurbGeo = new THREE.BufferGeometry();
+      rightCurbGeo.setAttribute('position', new THREE.Float32BufferAttribute(rightCurbPos, 3));
+      rightCurbGeo.setIndex(curbIndices);
+      rightCurbGeo.computeVertexNormals();
+      environmentGroup.add(new THREE.Mesh(rightCurbGeo, curbMat));
+
+      // Start / Finish Gate
+      const startSample = trackSamples[0];
+      const gateGroup = new THREE.Group();
+      gateGroup.position.copy(startSample.pt);
+      gateGroup.rotation.y = Math.atan2(startSample.tangent.x, startSample.tangent.z);
+
+      const checkerTex = makeCheckerTexture();
+      const startLineMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(mapDef.trackWidth, 4.0),
+        new THREE.MeshBasicMaterial({ map: checkerTex, side: THREE.DoubleSide })
+      );
+      startLineMesh.rotation.x = -Math.PI / 2;
+      startLineMesh.position.y = 0.05;
+      gateGroup.add(startLineMesh);
+
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 });
+      const pillarL = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 13, 12), pillarMat);
+      pillarL.position.set(halfW + 0.8, 6.5, 0);
+      gateGroup.add(pillarL);
+
+      const pillarR = pillarL.clone();
+      pillarR.position.x = -(halfW + 0.8);
+      gateGroup.add(pillarR);
+
+      const bannerTex = makeSignTexture(mapDef.aisleSign, '#0f172a', '#f59e0b', '#facc15');
+      const bannerMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(mapDef.trackWidth + 3.0, 3.2, 0.8),
+        new THREE.MeshBasicMaterial({ map: bannerTex })
+      );
+      bannerMesh.position.set(0, 11.5, 0);
+      gateGroup.add(bannerMesh);
+      environmentGroup.add(gateGroup);
+
+      // Wide Stunt Flip Ramps
+      const rampMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 });
+      const rampStripeMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+      const rampGlowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+      mapDef.rampSegments.forEach((tVal) => {
+        const pt = trackCurve.getPointAt(tVal);
+        const tangent = trackCurve.getTangentAt(tVal).normalize();
+        const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+
+        const rampW = 13.5;
+        const rampL = 10.5;
+        const rampH = 2.65;
+
+        const rampGroup = new THREE.Group();
+        rampGroup.position.copy(pt);
+        rampGroup.rotation.y = Math.atan2(tangent.x, tangent.z);
+
+        const wedgeSlope = new THREE.Mesh(new THREE.BoxGeometry(rampW, 0.4, rampL), rampMat);
+        wedgeSlope.position.set(0, rampH * 0.48, 0);
+        wedgeSlope.rotation.x = -Math.atan2(rampH, rampL);
+        rampGroup.add(wedgeSlope);
+
+        const chevron = new THREE.Mesh(new THREE.BoxGeometry(rampW * 0.8, 0.44, 1.6), rampStripeMat);
+        chevron.position.set(0, rampH * 0.72, rampL * 0.2);
+        chevron.rotation.x = -Math.atan2(rampH, rampL);
+        rampGroup.add(chevron);
+
+        const lipGlow = new THREE.Mesh(new THREE.BoxGeometry(rampW * 0.92, 0.46, 0.7), rampGlowMat);
+        lipGlow.position.set(0, rampH * 0.96, rampL * 0.44);
+        lipGlow.rotation.x = -Math.atan2(rampH, rampL);
+        rampGroup.add(lipGlow);
+
+        environmentGroup.add(rampGroup);
+
+        trackRamps.push({
+          pos: pt.clone(),
+          tangent,
+          normal,
+          width: rampW,
+          length: rampL,
+          height: rampH,
+          t: tVal
+        });
+      });
+
+      // Turbo Boost Pads
+      const boostMat = new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide });
+      mapDef.boostSegments.forEach((tVal) => {
+        const pt = trackCurve.getPointAt(tVal);
+        const tangent = trackCurve.getTangentAt(tVal).normalize();
+
+        const pad = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 8.0), boostMat);
+        pad.rotation.x = -Math.PI / 2;
+        pad.rotation.z = -Math.atan2(tangent.x, tangent.z);
+        pad.position.set(pt.x, 0.06, pt.z);
+        environmentGroup.add(pad);
+
+        trackBoosts.push({ pos: pt.clone(), radius: 5.5 });
+      });
+
+      // Floating '?' Grocery Item Boxes
+      const qBoxOuterMat = new THREE.MeshBasicMaterial({
+        map: questionBoxTex,
+        transparent: true,
+        opacity: 0.92
+      });
+      const qBoxWireMat = new THREE.MeshBasicMaterial({
+        color: 0xfef08a,
+        wireframe: true
+      });
+
+      (mapDef.itemBoxSegments || [0.1, 0.35, 0.6, 0.85]).forEach((tVal) => {
+        const pt = trackCurve.getPointAt(tVal);
+        const tangent = trackCurve.getTangentAt(tVal).normalize();
+        const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+
+        const offsets = [-8.5, -2.8, 2.8, 8.5];
+        offsets.forEach((latOffset, idx) => {
+          const boxPos = pt.clone().addScaledVector(normal, latOffset);
+          boxPos.y = 1.85;
+
+          const holder = new THREE.Group();
+          holder.position.copy(boxPos);
+
+          const cube = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.1, 2.1), qBoxOuterMat);
+          holder.add(cube);
+
+          const wireFrame = new THREE.Mesh(new THREE.BoxGeometry(2.22, 2.22, 2.22), qBoxWireMat);
+          holder.add(wireFrame);
+
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.8, 1.35, 16),
+            new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(boxPos.x, 0.06, boxPos.z);
+          environmentGroup.add(ring);
+
+          environmentGroup.add(holder);
+          trackItemBoxes.push({
+            mesh: holder,
+            cube,
+            ring,
+            pos: boxPos.clone(),
+            baseY: 1.85,
+            phase: idx * 1.1,
+            active: true,
+            respawnTimer: 0
+          });
+        });
+      });
+
+      // Supermarket Shelves & Overhead Lights
+      const shelfColors = [0xd97706, 0x2563eb, 0x16a34a, 0xdc2626, 0x9333ea, 0xec4899];
+      const numShelves = 44;
+      for (let i = 0; i < numShelves; i++) {
+        const tVal = i / numShelves;
+        const pt = trackCurve.getPointAt(tVal);
+        const tangent = trackCurve.getTangentAt(tVal).normalize();
+        const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+
+        const side = (i % 2 === 0) ? 1 : -1;
+        const shelfPos = pt.clone().addScaledVector(normal, side * (halfW + 6.5));
+
+        const shelfGroup = new THREE.Group();
+        shelfGroup.position.copy(shelfPos);
+        shelfGroup.rotation.y = Math.atan2(tangent.x, tangent.z);
+
+        const rackMat = new THREE.MeshStandardMaterial({
+          color: mapDef.id === 'frozen' ? 0x38bdf8 : 0x334155,
+          roughness: 0.35
+        });
+        const rack = new THREE.Mesh(new THREE.BoxGeometry(3.5, 8.5, 11), rackMat);
+        rack.position.y = 4.25;
+        rack.castShadow = true;
+        shelfGroup.add(rack);
+
+        for (let r = 0; r < 3; r++) {
+          const prodMat = new THREE.MeshBasicMaterial({
+            color: shelfColors[(i + r) % shelfColors.length]
+          });
+          const prodStrip = new THREE.Mesh(new THREE.BoxGeometry(3.7, 1.25, 9.6), prodMat);
+          prodStrip.position.y = 1.8 + r * 2.4;
+          shelfGroup.add(prodStrip);
+        }
+
+        environmentGroup.add(shelfGroup);
+
+        if (i % 2 === 0) {
+          const lightFixture = new THREE.Mesh(
+            new THREE.BoxGeometry(14, 0.4, 1.6),
+            new THREE.MeshBasicMaterial({ color: 0xffffff })
+          );
+          lightFixture.position.set(pt.x, 20, pt.z);
+          lightFixture.rotation.y = Math.atan2(tangent.x, tangent.z);
+          environmentGroup.add(lightFixture);
+        }
+      }
+    }
+
+    function getClosestTrackSample(pos) {
+      let bestSample = trackSamples[0];
+      let minDistSq = Infinity;
+      for (let i = 0; i < trackSamples.length; i++) {
+        const s = trackSamples[i];
+        const dx = pos.x - s.pt.x;
+        const dz = pos.z - s.pt.z;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < minDistSq) {
+          minDistSq = dSq;
+          bestSample = s;
+        }
+      }
+      return { sample: bestSample, dist: Math.sqrt(minDistSq) };
+    }
+
+    /********************************************************************
+     * 7. RACER ENTITY CLASS (PLAYER, LAP-ADAPTIVE AI & REMOTE CARTS)
+     ********************************************************************/
+    class CartRacer {
+      constructor(id, name, color, isLocal = false, isAI = false, aiIndex = 0) {
+        this.id = id;
+        this.name = name;
+        this.color = color;
+        this.isLocal = isLocal;
+        this.isAI = isAI;
+        this.aiIndex = aiIndex;
+
+        this.meshData = createShoppingCartMesh(color);
+        scene.add(this.meshData.root);
+
+        this.nametagEl = document.createElement('div');
+        this.nametagEl.className = 'racer-nametag';
+        this.nametagEl.style.border = `1.5px solid ${color}`;
+        this.nametagEl.textContent = name;
+        document.getElementById('nametags-container').appendChild(this.nametagEl);
+
+        this.resetState(0);
+      }
+
+      setColor(newColor) {
+        this.color = newColor;
+        this.meshData.accentMat.color.set(newColor);
+        this.meshData.glowMat.color.set(newColor);
+        this.nametagEl.style.border = `1.5px solid ${newColor}`;
+      }
+
+      setName(newName) {
+        this.name = newName;
+        this.nametagEl.textContent = newName;
+      }
+
+      resetState(slotIndex = 0) {
+        const startT = (1 - (slotIndex * 0.012)) % 1;
+        const pt = trackCurve.getPointAt(startT);
+        const tangent = trackCurve.getTangentAt(startT).normalize();
+        const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+
+        const lateralOffset = ((slotIndex % 2 === 0) ? -1 : 1) * 4.5;
+        this.pos = pt.clone().addScaledVector(normal, lateralOffset);
+        this.pos.y = 0;
+
+        this.heading = Math.atan2(tangent.x, tangent.z);
+        this.speed = 0;
+        this.vy = 0;
+        this.isGrounded = true;
+
+        this.isDrifting = false;
+        this.driftAngle = 0;
+        this.currentDriftScore = 0;
+        this.totalDriftScore = 0;
+        this.boostTimer = 0;
+        this.starTimer = 0;
+        this.spinOutTimer = 0;
+
+        this.flipPitch = 0;
+        this.flipRoll = 0;
+        this.airFlipAccum = 0;
+        this.airRollAccum = 0;
+        this.flipsThisJump = 0;
+
+        this.heldItem = null;
+        this.rouletteTimer = 0;
+
+        this.lap = 1;
+        this.lastT = startT;
+        this.totalProgress = 0;
+        this.lapStartTime = performance.now();
+        this.bestLapTime = null;
+        this.finished = false;
+        this.finishTime = 0;
+
+        this.targetPos = this.pos.clone();
+        this.targetHeading = this.heading;
+
+        this.updateMeshTransform(0, 0);
+      }
+
+      resetToTrack() {
+        const { sample } = getClosestTrackSample(this.pos);
+        this.pos.copy(sample.pt);
+        this.pos.y = 0.5;
+        this.vy = 0;
+        this.speed = 0;
+        this.heading = Math.atan2(sample.tangent.x, sample.tangent.z);
+        this.driftAngle = 0;
+        this.isDrifting = false;
+        this.flipPitch = 0;
+        this.flipRoll = 0;
+        this.spinOutTimer = 0;
+      }
+
+      updateMeshTransform(steerInput = 0, dt = 0.016) {
+        this.meshData.root.position.copy(this.pos);
+        this.meshData.root.rotation.y = this.heading;
+
+        const spinYaw = this.spinOutTimer > 0 ? this.spinOutTimer * Math.PI * 4 : 0;
+        this.meshData.chassis.rotation.y = this.driftAngle + spinYaw;
+
+        if (this.meshData.stuntPivot) {
+          this.meshData.stuntPivot.rotation.x = this.flipPitch;
+          this.meshData.stuntPivot.rotation.z = this.flipRoll;
+        }
+
+        if (this.starTimer > 0) {
+          const hue = (performance.now() * 0.002) % 1;
+          this.meshData.accentMat.color.setHSL(hue, 0.95, 0.55);
+          this.meshData.glowMat.color.setHSL(hue, 1.0, 0.6);
+        } else {
+          this.meshData.accentMat.color.set(this.color);
+          this.meshData.glowMat.color.set(this.color);
+        }
+
+        this.meshData.wheels.forEach((w, idx) => {
+          w.tire.rotation.x += this.speed * dt * 1.6;
+          if (idx < 2) {
+            w.pivot.rotation.y = steerInput * 0.45;
+          }
+        });
+
+        const showSparks = (this.isDrifting && Math.abs(this.driftAngle) > 0.12) || this.boostTimer > 0 || this.starTimer > 0;
+        this.meshData.sparkL.visible = showSparks;
+        this.meshData.sparkR.visible = showSparks;
+        if (showSparks) {
+          this.meshData.sparkMat.color.setHex(
+            this.starTimer > 0 ? 0xfacc15 : ((this.boostTimer > 0 || this.currentDriftScore >= 450) ? 0x10b981 : 0xf59e0b)
+          );
+          const s = 0.85 + Math.random() * 0.65;
+          this.meshData.sparkL.scale.set(s, s * 1.3, s);
+          this.meshData.sparkR.scale.set(s, s * 1.3, s);
+        }
+      }
+
+      destroy() {
+        scene.remove(this.meshData.root);
+        if (this.nametagEl && this.nametagEl.parentNode) {
+          this.nametagEl.parentNode.removeChild(this.nametagEl);
+        }
+      }
+    }
+
+    /********************************************************************
+     * 8. RACE SESSION, INPUTS, AIR FLIPS, ITEMS & CAMERA
+     ********************************************************************/
+    const TOTAL_LAPS = 3;
+    let gameState = 'MENU';
+    let racers = [];
+    let localRacer = null;
+    let raceStartTime = 0;
+    let countdownTimer = 0;
+    let lastCountdownInt = 4;
+    let autoGasEnabled = false;
+
+    const keys = {
+      up: false,
+      down: false,
+      left: false,
+      right: false,
+      drift: false,
+      flip: false
+    };
+
+    function clearRacers() {
+      racers.forEach(r => r.destroy());
+      racers = [];
+      localRacer = null;
+    }
+
+    function setupPreviewCart() {
+      clearRacers();
+      localRacer = new CartRacer(mpState.localUid, playerStats.name, playerStats.color, true, false);
+      racers.push(localRacer);
+      localRacer.resetState(0);
+    }
+
+    function startRaceSession() {
+      clearRacers();
+
+      localRacer = new CartRacer(mpState.localUid, playerStats.name, playerStats.color, true, false);
+      racers.push(localRacer);
+
+      if (mpState.active) {
+        Object.keys(mpState.remotePlayers).forEach((uid) => {
+          if (uid === mpState.localUid) return;
+          const p = mpState.remotePlayers[uid];
+          const rCart = new CartRacer(uid, p.name, p.color, false, false);
+          racers.push(rCart);
+        });
+      }
+
+      const shouldFillAI = !mpState.active || mpState.fillWithAI;
+      if (shouldFillAI) {
+        let aiIdx = 0;
+        while (racers.length < 4 && aiIdx < AI_PROFILES.length) {
+          const prof = AI_PROFILES[aiIdx];
+          const aiCart = new CartRacer(prof.id, prof.name, prof.color, false, true, aiIdx);
+          racers.push(aiCart);
+          aiIdx++;
+        }
+      }
+
+      racers.forEach((r, idx) => r.resetState(idx));
+      updateItemHUD();
+
+      showScreen('hud');
+      document.getElementById('hud-track-name').textContent = activeMap.name;
+      updateAIBadgeOnHUD();
+      const bestRecord = playerStats.bestLaps[activeMap.id];
+      document.getElementById('hud-best-lap').textContent = bestRecord ? formatTime(bestRecord) : '--:--.--';
+
+      gameState = 'COUNTDOWN';
+      countdownTimer = 3.3;
+      lastCountdownInt = 4;
+
+      const cdEl = document.getElementById('hud-countdown');
+      cdEl.classList.remove('hidden');
+      cdEl.textContent = '3';
+    }
+
+    function updateChaseCamera(dt) {
+      if (!localRacer) return;
+      const distBack = 12.2 + (localRacer.boostTimer > 0 ? 1.6 : 0);
+      const heightUp = 5.8;
+
+      const desiredX = localRacer.pos.x - Math.sin(localRacer.heading) * distBack;
+      const desiredZ = localRacer.pos.z - Math.cos(localRacer.heading) * distBack;
+      const desiredY = localRacer.pos.y + heightUp;
+
+      const lerpFactor = Math.min(1, dt * 10);
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, desiredX, lerpFactor);
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, desiredY, lerpFactor);
+      camera.position.z = THREE.MathUtils.lerp(camera.position.z, desiredZ, lerpFactor);
+
+      const lookX = localRacer.pos.x + Math.sin(localRacer.heading) * 6;
+      const lookZ = localRacer.pos.z + Math.cos(localRacer.heading) * 6;
+      const lookY = localRacer.pos.y + 1.8;
+      camera.lookAt(lookX, lookY, lookZ);
+    }
+
+    function useHeldItem(cart) {
+      if (!cart || cart.finished) return;
+      if (cart.rouletteTimer > 0 || !cart.heldItem) return;
+
+      const item = cart.heldItem;
+      cart.heldItem = null;
+      if (cart.isLocal) updateItemHUD();
+
+      if (item.id === 'cola_jet') {
+        cart.boostTimer = 2.6;
+        cart.speed = Math.max(cart.speed, 68);
+        if (cart.isLocal) {
+          sound.playBoost();
+          showBannerMessage('🥤 2-LITER COLA ROCKET BOOST!', 1300);
+        }
+      } else if (item.id === 'vip_star') {
+        cart.starTimer = 6.0;
+        cart.boostTimer = 6.0;
+        if (cart.isLocal) {
+          sound.playLap();
+          showBannerMessage('⭐ GOLDEN COUPON STAR POWER!', 1600);
+        }
+      } else if (item.id === 'banana') {
+        const dropPos = cart.pos.clone();
+        dropPos.x -= Math.sin(cart.heading) * 3.6;
+        dropPos.z -= Math.cos(cart.heading) * 3.6;
+        dropPos.y = 0.45;
+
+        const bananaGroup = new THREE.Group();
+        bananaGroup.position.copy(dropPos);
+        const bMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
+        const peelBody = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.6, 8), bMat);
+        bananaGroup.add(peelBody);
+        environmentGroup.add(bananaGroup);
+
+        activeHazards.push({
+          type: 'banana',
+          ownerId: cart.id,
+          mesh: bananaGroup,
+          pos: dropPos,
+          radius: 2.1,
+          life: 25
+        });
+        if (cart.isLocal) {
+          sound.playTone(380, 0.12, 'triangle', 0.15);
+          showToast('🍌 Dropped Giant Banana Peel!');
+        }
+      } else if (item.id === 'hotsauce') {
+        const spawnPos = cart.pos.clone();
+        spawnPos.x += Math.sin(cart.heading) * 3.4;
+        spawnPos.z += Math.cos(cart.heading) * 3.4;
+        spawnPos.y = 1.0;
+
+        const sauceGroup = new THREE.Group();
+        sauceGroup.position.copy(spawnPos);
+        const sMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d });
+        const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 2.0, 10), sMat);
+        bottle.rotation.x = Math.PI / 2;
+        sauceGroup.add(bottle);
+        environmentGroup.add(sauceGroup);
+
+        activeHazards.push({
+          type: 'hotsauce',
+          ownerId: cart.id,
+          mesh: sauceGroup,
+          pos: spawnPos,
+          heading: cart.heading,
+          speed: 82,
+          t: cart.lastT,
+          radius: 2.4,
+          life: 6.5
+        });
+        if (cart.isLocal) {
+          sound.playBoost();
+          showBannerMessage('🌶️ HOMING HOT SAUCE FIRED!', 1100);
+        }
+      }
+    }
+
+    function updateItemHUD() {
+      if (!localRacer) return;
+      const boxEl = document.getElementById('hud-item-box');
+      const nameEl = document.getElementById('hud-item-name');
+
+      if (localRacer.rouletteTimer > 0) {
+        const randItem = GROCERY_ITEMS[Math.floor(performance.now() / 80) % GROCERY_ITEMS.length];
+        boxEl.textContent = randItem.icon;
+        nameEl.textContent = 'Rolling...';
+      } else if (localRacer.heldItem) {
+        boxEl.textContent = localRacer.heldItem.icon;
+        nameEl.textContent = localRacer.heldItem.name;
+      } else {
+        boxEl.textContent = '❓';
+        nameEl.textContent = 'No Item';
+      }
+    }
+
+    let trickPopupTimeout = null;
+    function showTrickPopup(text) {
+      const el = document.getElementById('hud-trick-popup');
+      const txt = document.getElementById('hud-trick-text');
+      if (!el || !txt) return;
+      txt.textContent = text;
+      el.classList.remove('hidden');
+      if (trickPopupTimeout) clearTimeout(trickPopupTimeout);
+      trickPopupTimeout = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 1500);
+    }
+
+    // Robust Keyboard & On-Screen Pedal Handling
+    function syncPedalHighlights() {
+      const map = [
+        ['ctrl-up', keys.up || autoGasEnabled],
+        ['ctrl-down', keys.down],
+        ['ctrl-left', keys.left],
+        ['ctrl-right', keys.right],
+        ['ctrl-drift', keys.drift],
+        ['ctrl-flip', keys.flip]
+      ];
+      map.forEach(([id, active]) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('pressed', !!active);
+      });
+    }
+
+    function handleKeyEvent(e, isDown) {
+      // Do not hijack typing inside text inputs
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+
+      const code = e.code || '';
+      const k = (e.key || '').toLowerCase();
+
+      if (code === 'KeyW' || code === 'ArrowUp' || k === 'w' || e.key === 'ArrowUp') {
+        keys.up = isDown;
+        e.preventDefault();
+      }
+      if (code === 'KeyS' || code === 'ArrowDown' || k === 's' || e.key === 'ArrowDown') {
+        keys.down = isDown;
+        e.preventDefault();
+      }
+      if (code === 'KeyA' || code === 'ArrowLeft' || k === 'a' || e.key === 'ArrowLeft') {
+        keys.left = isDown;
+        e.preventDefault();
+      }
+      if (code === 'KeyD' || code === 'ArrowRight' || k === 'd' || e.key === 'ArrowRight') {
+        keys.right = isDown;
+        e.preventDefault();
+      }
+      if (code === 'Space' || code === 'ShiftLeft' || code === 'ShiftRight' || e.key === ' ' || e.key === 'Shift') {
+        keys.drift = isDown;
+        e.preventDefault();
+      }
+      if (code === 'KeyQ' || k === 'q') {
+        keys.flip = isDown;
+        e.preventDefault();
+      }
+      if (isDown && (code === 'KeyE' || code === 'KeyF' || code === 'Enter' || k === 'e' || k === 'f' || e.key === 'Enter')) {
+        if (gameState === 'RACING' && localRacer) useHeldItem(localRacer);
+      }
+      if (isDown && (code === 'KeyR' || k === 'r')) {
+        if (gameState === 'RACING' && localRacer) localRacer.resetToTrack();
+      }
+      syncPedalHighlights();
+    }
+
+    window.addEventListener('keydown', (e) => handleKeyEvent(e, true), { passive: false });
+    window.addEventListener('keyup', (e) => handleKeyEvent(e, false), { passive: false });
+
+    function bindPedalButton(id, keyProp) {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      const start = (e) => {
+        e.preventDefault();
+        keys[keyProp] = true;
+        syncPedalHighlights();
+      };
+      const end = (e) => {
+        e.preventDefault();
+        keys[keyProp] = false;
+        syncPedalHighlights();
+      };
+      btn.addEventListener('touchstart', start, { passive: false });
+      btn.addEventListener('touchend', end, { passive: false });
+      btn.addEventListener('touchcancel', end, { passive: false });
+      btn.addEventListener('mousedown', start);
+      btn.addEventListener('mouseup', end);
+      btn.addEventListener('mouseleave', end);
+    }
+
+    bindPedalButton('ctrl-left', 'left');
+    bindPedalButton('ctrl-right', 'right');
+    bindPedalButton('ctrl-up', 'up');
+    bindPedalButton('ctrl-down', 'down');
+    bindPedalButton('ctrl-drift', 'drift');
+    bindPedalButton('ctrl-flip', 'flip');
+
+    const btnAutoGas = document.getElementById('ctrl-autogas');
+    if (btnAutoGas) {
+      btnAutoGas.addEventListener('click', () => {
+        autoGasEnabled = !autoGasEnabled;
+        btnAutoGas.textContent = autoGasEnabled ? 'AUTO-GAS: ON' : 'AUTO-GAS: OFF';
+        btnAutoGas.classList.toggle('autogas-on', autoGasEnabled);
+        syncPedalHighlights();
+        window.focus();
+      });
+    }
+
+    const btnHudItem = document.getElementById('btn-hud-item');
+    if (btnHudItem) {
+      btnHudItem.addEventListener('click', () => {
+        if (localRacer) useHeldItem(localRacer);
+        window.focus();
+      });
+    }
+
+    /********************************************************************
+     * 9. PHYSICS, LAP-ADAPTIVE AI & ITEM HAZARD UPDATES
+     ********************************************************************/
+    function updateItemsAndHazards(dt, now) {
+      for (let i = 0; i < trackItemBoxes.length; i++) {
+        const box = trackItemBoxes[i];
+        if (!box.active) {
+          box.respawnTimer -= dt;
+          if (box.respawnTimer <= 0) {
+            box.active = true;
+            box.mesh.visible = true;
+            box.ring.visible = true;
+          }
+          continue;
+        }
+        box.mesh.rotation.y += dt * 2.2;
+        box.cube.rotation.x = Math.sin(now * 0.003 + box.phase) * 0.35;
+        box.mesh.position.y = box.baseY + Math.sin(now * 0.004 + box.phase) * 0.35;
+
+        for (let rIdx = 0; rIdx < racers.length; rIdx++) {
+          const cart = racers[rIdx];
+          const dx = cart.pos.x - box.pos.x;
+          const dz = cart.pos.z - box.pos.z;
+          if (dx * dx + dz * dz < 6.8 && Math.abs(cart.pos.y - box.baseY) < 3.2) {
+            box.active = false;
+            box.respawnTimer = 4.0;
+            box.mesh.visible = false;
+            box.ring.visible = false;
+
+            if (!cart.heldItem && cart.rouletteTimer <= 0) {
+              cart.rouletteTimer = 1.0;
+              cart.heldItem = GROCERY_ITEMS[Math.floor(Math.random() * GROCERY_ITEMS.length)];
+              if (cart.isLocal) {
+                sound.playItemBox();
+                updateItemHUD();
+              }
+            }
+            break;
+          }
+        }
+      }
+
+      for (let i = activeHazards.length - 1; i >= 0; i--) {
+        const h = activeHazards[i];
+        h.life -= dt;
+        if (h.life <= 0) {
+          environmentGroup.remove(h.mesh);
+          activeHazards.splice(i, 1);
+          continue;
+        }
+
+        if (h.type === 'hotsauce') {
+          let targetCart = null;
+          let minD = 75;
+          racers.forEach((r) => {
+            if (r.id === h.ownerId || r.finished) return;
+            const d = r.pos.distanceTo(h.pos);
+            if (d < minD) { minD = d; targetCart = r; }
+          });
+
+          if (targetCart) {
+            const desiredH = Math.atan2(targetCart.pos.x - h.pos.x, targetCart.pos.z - h.pos.z);
+            let diff = desiredH - h.heading;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            h.heading += diff * Math.min(1, dt * 6);
+          } else {
+            const { sample } = getClosestTrackSample(h.pos);
+            const lookT = (sample.t + 0.025) % 1;
+            const pt = trackCurve.getPointAt(lookT);
+            h.heading = Math.atan2(pt.x - h.pos.x, pt.z - h.pos.z);
+          }
+
+          h.pos.x += Math.sin(h.heading) * h.speed * dt;
+          h.pos.z += Math.cos(h.heading) * h.speed * dt;
+          h.mesh.position.copy(h.pos);
+          h.mesh.rotation.y = h.heading;
+        } else {
+          h.mesh.rotation.y += dt * 2.5;
+        }
+
+        let hit = false;
+        for (let rIdx = 0; rIdx < racers.length; rIdx++) {
+          const cart = racers[rIdx];
+          if (cart.id === h.ownerId && h.life > (h.type === 'banana' ? 24.3 : 6.0)) continue;
+          const dx = cart.pos.x - h.pos.x;
+          const dz = cart.pos.z - h.pos.z;
+          if (dx * dx + dz * dz < h.radius * h.radius && Math.abs(cart.pos.y - h.pos.y) < 2.5) {
+            hit = true;
+            if (cart.starTimer <= 0) {
+              cart.spinOutTimer = 0.65;
+              cart.speed *= 0.72;
+              if (cart.isLocal) {
+                sound.playSpinOut();
+                showBannerMessage(h.type === 'banana' ? '🍌 BANANA SPINOUT!' : '🌶️ HOT SAUCE HIT!', 1000);
+              }
+            }
+            break;
+          }
+        }
+
+        if (hit) {
+          environmentGroup.remove(h.mesh);
+          activeHazards.splice(i, 1);
+        }
+      }
+    }
+
+    function updateCartPhysics(cart, dt) {
+      if (cart.finished) {
+        cart.speed *= 0.95;
+        cart.pos.x += Math.sin(cart.heading) * cart.speed * dt;
+        cart.pos.z += Math.cos(cart.heading) * cart.speed * dt;
+        cart.updateMeshTransform(0, dt);
+        return;
+      }
+
+      if (cart.rouletteTimer > 0) {
+        cart.rouletteTimer = Math.max(0, cart.rouletteTimer - dt);
+        if (cart.isLocal) updateItemHUD();
+      }
+      if (cart.starTimer > 0) cart.starTimer = Math.max(0, cart.starTimer - dt);
+      if (cart.spinOutTimer > 0) cart.spinOutTimer = Math.max(0, cart.spinOutTimer - dt);
+
+      if (!cart.isLocal && !cart.isAI) {
+        cart.pos.lerp(cart.targetPos, 0.25);
+        let diff = cart.targetHeading - cart.heading;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        cart.heading += diff * 0.25;
+        cart.updateMeshTransform(0, dt);
+        return;
+      }
+
+      let throttle = 0;
+      let steer = 0;
+      let wantDrift = false;
+      let wantFlip = false;
+
+      if (cart.isLocal) {
+        if (keys.up || autoGasEnabled) throttle = 1;
+        if (keys.down) throttle = -0.65;
+        if (keys.left) steer = 1;
+        if (keys.right) steer = -1;
+        wantDrift = keys.drift;
+        wantFlip = keys.flip || keys.drift;
+      } else if (cart.isAI) {
+        const tier = AI_TIERS[playerStats.aiTierIndex];
+        const lookAheadT = (cart.lastT + tier.lookAhead) % 1;
+        const targetPt = trackCurve.getPointAt(lookAheadT);
+
+        const tangent = trackCurve.getTangentAt(lookAheadT);
+        const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+        const laneOffset = (cart.aiIndex - 1) * 4.5;
+        targetPt.addScaledVector(normal, laneOffset);
+
+        const toTargetX = targetPt.x - cart.pos.x;
+        const toTargetZ = targetPt.z - cart.pos.z;
+        const desiredHeading = Math.atan2(toTargetX, toTargetZ);
+
+        let angleDiff = desiredHeading - cart.heading;
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
+        steer = THREE.MathUtils.clamp(angleDiff * 2.5, -1, 1);
+        throttle = Math.abs(angleDiff) > 0.65 ? tier.cornerSpeed : 1.0;
+
+        // Gentle Anti-Runaway Rubber-Banding:
+        // If an AI bot ever gets ahead of the player beyond `tier.maxLeadAllowed`,
+        // it eases off the throttle so bots never run away from the player!
+        if (localRacer && !localRacer.finished) {
+          const leadOverPlayer = cart.totalProgress - localRacer.totalProgress;
+          if (leadOverPlayer > tier.maxLeadAllowed) {
+            const slowFactor = THREE.MathUtils.clamp(1.0 - (leadOverPlayer - tier.maxLeadAllowed) * 3.8, 0.48, 0.92);
+            throttle *= slowFactor;
+          }
+        }
+
+        wantDrift = Math.abs(angleDiff) > 0.58 && cart.speed > 24;
+        wantFlip = !cart.isGrounded;
+
+        // AI only uses offensive items if behind the player or in Advanced/Expert tier
+        if (cart.heldItem && cart.rouletteTimer <= 0 && Math.random() < 0.015) {
+          if (cart.heldItem.id === 'banana' || playerStats.aiTierIndex >= 2) {
+            useHeldItem(cart);
+          } else {
+            cart.heldItem = null;
+          }
+        }
+      }
+
+      // Compute Top Speed & Acceleration
+      let baseTopSpeed;
+      let accelRate;
+      if (cart.isLocal) {
+        baseTopSpeed = PLAYER_BASE_TOP_SPEED; // 56 u/s
+        accelRate = cart.boostTimer > 0 ? 62 : 42;
+      } else {
+        // AI bot speed is strictly calibrated to the player's lap times (or slow Beginner baseline)
+        baseTopSpeed = getActiveBotTopSpeed(cart);
+        accelRate = 29;
+      }
+
+      const boostBonus = cart.isLocal
+        ? ((cart.boostTimer > 0 ? 18 : 0) + (cart.starTimer > 0 ? 10 : 0))
+        : (cart.boostTimer > 0 ? 5 : 0); // AI gets much smaller boost bonus so they never rocket away
+
+      const maxSpeed = baseTopSpeed + boostBonus;
+
+      if (cart.boostTimer > 0) {
+        cart.boostTimer = Math.max(0, cart.boostTimer - dt);
+      }
+
+      if (throttle > 0) {
+        cart.speed += accelRate * throttle * dt;
+      } else if (throttle < 0) {
+        cart.speed += accelRate * 1.2 * throttle * dt;
+      } else {
+        cart.speed *= Math.pow(0.48, dt);
+      }
+
+      cart.speed = THREE.MathUtils.clamp(cart.speed, -18, maxSpeed);
+
+      // Steering & Drifting
+      const speedFactor = Math.min(1, Math.abs(cart.speed) / 14);
+      const reverseSign = cart.speed >= -0.1 ? 1 : -1;
+      const grip = activeMap.grip;
+
+      if (wantDrift && cart.isGrounded && cart.speed > 18 && Math.abs(steer) > 0.05) {
+        cart.isDrifting = true;
+        const turnRate = 2.45 * (0.85 + 0.15 * grip);
+        cart.heading += steer * turnRate * speedFactor * dt;
+
+        const targetDriftAngle = steer * 0.44;
+        cart.driftAngle = THREE.MathUtils.lerp(cart.driftAngle, targetDriftAngle, dt * 7);
+
+        const pts = Math.round(Math.abs(cart.driftAngle) * cart.speed * dt * 26);
+        cart.currentDriftScore += pts;
+        cart.totalDriftScore += pts;
+
+        if (cart.isLocal) {
+          sound.setDriftSqueal(true, Math.abs(cart.driftAngle) * 2.2);
+        }
+      } else {
+        if (cart.isDrifting) {
+          if (cart.currentDriftScore >= 450) {
+            cart.boostTimer = Math.max(cart.boostTimer, 1.75);
+            if (cart.isLocal) {
+              sound.playBoost();
+              showBannerMessage('🚀 TURBO DRIFT BOOST!', 1100);
+            }
+          }
+          cart.currentDriftScore = 0;
+          cart.isDrifting = false;
+        }
+        cart.driftAngle = THREE.MathUtils.lerp(cart.driftAngle, 0, dt * 9);
+        const turnRate = 1.95 * grip;
+        cart.heading += steer * turnRate * speedFactor * reverseSign * dt;
+
+        if (cart.isLocal) {
+          sound.setDriftSqueal(false);
+        }
+      }
+
+      const moveHeading = cart.heading - cart.driftAngle * (1.0 - grip * 0.65);
+      cart.pos.x += Math.sin(moveHeading) * cart.speed * dt;
+      cart.pos.z += Math.cos(moveHeading) * cart.speed * dt;
+
+      // Stunt Ramps & High Airtime
+      let onRampHeight = 0;
+      for (let i = 0; i < trackRamps.length; i++) {
+        const r = trackRamps[i];
+        const dx = cart.pos.x - r.pos.x;
+        const dz = cart.pos.z - r.pos.z;
+        const forwardDist = dx * r.tangent.x + dz * r.tangent.z;
+        const sideDist = Math.abs(dx * r.normal.x + dz * r.normal.z);
+
+        if (sideDist < r.width * 0.56 && forwardDist >= -r.length * 0.5 && forwardDist <= r.length * 0.5) {
+          const frac = (forwardDist + r.length * 0.5) / r.length;
+          onRampHeight = frac * r.height;
+
+          if (frac > 0.76 && cart.isGrounded && cart.speed > 14) {
+            cart.vy = 16.5 + (cart.speed / Math.max(30, maxSpeed)) * 9.5;
+            cart.isGrounded = false;
+            cart.airFlipAccum = 0;
+            cart.airRollAccum = 0;
+            cart.flipsThisJump = 0;
+            if (cart.isLocal) {
+              cart.speed = Math.min(maxSpeed + 8, cart.speed + 8);
+              sound.playJump();
+            }
+          }
+          break;
+        }
+      }
+
+      // Gravity & 360° Mid-Air Flips
+      if (!cart.isGrounded || cart.pos.y > onRampHeight) {
+        cart.vy -= 26.5 * dt;
+        cart.pos.y += cart.vy * dt;
+
+        const pitchRate = 7.4;
+        const rollRate = 7.2;
+
+        if (wantFlip || (cart.isLocal && keys.down)) {
+          const dPitch = -pitchRate * dt;
+          cart.flipPitch += dPitch;
+          cart.airFlipAccum += Math.abs(dPitch);
+        } else if (cart.isLocal && keys.up && cart.pos.y > 2.2) {
+          const dPitch = pitchRate * dt;
+          cart.flipPitch += dPitch;
+          cart.airFlipAccum += Math.abs(dPitch);
+        } else {
+          cart.flipPitch = THREE.MathUtils.lerp(cart.flipPitch, 0, dt * 6);
+        }
+
+        if (Math.abs(steer) > 0.1 && wantFlip) {
+          const dRoll = steer * rollRate * dt;
+          cart.flipRoll += dRoll;
+          cart.airRollAccum += Math.abs(dRoll);
+        } else {
+          cart.flipRoll = THREE.MathUtils.lerp(cart.flipRoll, 0, dt * 7);
+        }
+
+        const totalRot = cart.airFlipAccum + cart.airRollAccum;
+        const completedCount = Math.floor((totalRot + 0.5) / (Math.PI * 2));
+        if (completedCount > cart.flipsThisJump) {
+          cart.flipsThisJump = completedCount;
+          cart.totalDriftScore += 500;
+          if (cart.isLocal) {
+            sound.playFlipComplete();
+            const trickNames = ['360° BACKFLIP!', 'SUPER CART FLIP!', 'AISLE BARREL ROLL!', 'DOUBLE KART FLIP!'];
+            const tName = trickNames[(completedCount - 1) % trickNames.length];
+            showTrickPopup(`${tName} +500 PTS`);
+          }
+        }
+
+        if (cart.pos.y <= onRampHeight) {
+          cart.pos.y = onRampHeight;
+          if (!cart.isGrounded) {
+            if (cart.flipsThisJump > 0) {
+              cart.boostTimer = Math.max(cart.boostTimer, 1.85);
+              if (cart.isLocal) {
+                sound.playBoost();
+                showBannerMessage(`🔥 FLIP LANDING BOOST! (${cart.flipsThisJump}x)`, 1200);
+              }
+            } else if (cart.vy < -4 && cart.isLocal) {
+              sound.playLand();
+              cart.totalDriftScore += 150;
+            }
+          }
+          cart.vy = 0;
+          cart.isGrounded = true;
+          cart.flipPitch = 0;
+          cart.flipRoll = 0;
+          cart.flipsThisJump = 0;
+        }
+      } else {
+        cart.pos.y = onRampHeight;
+        cart.isGrounded = true;
+        cart.flipPitch = THREE.MathUtils.lerp(cart.flipPitch, 0, dt * 12);
+        cart.flipRoll = THREE.MathUtils.lerp(cart.flipRoll, 0, dt * 12);
+      }
+
+      // Floor Boost Pads
+      if (cart.isGrounded) {
+        for (let i = 0; i < trackBoosts.length; i++) {
+          const b = trackBoosts[i];
+          const dx = cart.pos.x - b.pos.x;
+          const dz = cart.pos.z - b.pos.z;
+          if (dx * dx + dz * dz < b.radius * b.radius) {
+            if (cart.boostTimer < 0.3) {
+              cart.boostTimer = 1.5;
+              if (cart.isLocal) sound.playBoost();
+            }
+          }
+        }
+      }
+
+      // Forgiving Outer Wall Slide
+      const { sample } = getClosestTrackSample(cart.pos);
+      const toCartX = cart.pos.x - sample.pt.x;
+      const toCartZ = cart.pos.z - sample.pt.z;
+      const lateralDist = toCartX * sample.normal.x + toCartZ * sample.normal.z;
+      const maxLateral = (activeMap.trackWidth / 2) - 1.1;
+
+      if (Math.abs(lateralDist) > maxLateral) {
+        const clampedLat = Math.sign(lateralDist) * maxLateral;
+        const alongTrack = toCartX * sample.tangent.x + toCartZ * sample.tangent.z;
+        cart.pos.x = sample.pt.x + sample.normal.x * clampedLat + sample.tangent.x * alongTrack;
+        cart.pos.z = sample.pt.z + sample.normal.z * clampedLat + sample.tangent.z * alongTrack;
+        cart.speed *= 0.985;
+      }
+
+      // Lap Completion & Real-Time Adaptive AI Calibration
+      const newT = sample.t;
+      const deltaT = newT - cart.lastT;
+      if (deltaT < -0.65) {
+        const now = performance.now();
+        const lapSeconds = (now - cart.lapStartTime) / 1000;
+        cart.lapStartTime = now;
+
+        if (!cart.bestLapTime || lapSeconds < cart.bestLapTime) {
+          cart.bestLapTime = lapSeconds;
+        }
+
+        if (cart.isLocal) {
+          const prevRecord = playerStats.bestLaps[activeMap.id];
+          if (!prevRecord || lapSeconds < prevRecord) {
+            playerStats.bestLaps[activeMap.id] = lapSeconds;
+          }
+          document.getElementById('hud-best-lap').textContent = formatTime(playerStats.bestLaps[activeMap.id]);
+
+          // Dynamically calibrate AI bot speed & tier to this completed lap time!
+          calibrateAIFromPlayerLapTime(activeMap.id, lapSeconds, trackLengthUnits);
+        }
+
+        cart.lap++;
+        if (cart.lap > TOTAL_LAPS) {
+          cart.finished = true;
+          cart.finishTime = (now - raceStartTime) / 1000;
+          if (cart.isLocal) {
+            sound.setDriftSqueal(false);
+            sound.playVictory();
+            onLocalPlayerFinished();
+          }
+        } else if (cart.isLocal) {
+          sound.playLap();
+          const tierName = AI_TIERS[playerStats.aiTierIndex].name;
+          if (cart.lap === TOTAL_LAPS) {
+            showBannerMessage(`🔥 FINAL LAP! (AI Matched: ${tierName})`, 1800);
+          } else {
+            showBannerMessage(`LAP ${cart.lap} / ${TOTAL_LAPS} • AI Adapted: ${tierName}`, 1500);
+          }
+        }
+      } else if (deltaT > 0.65) {
+        cart.lap = Math.max(1, cart.lap - 1);
+      }
+
+      cart.lastT = newT;
+      cart.totalProgress = (cart.lap - 1) + newT;
+
+      cart.updateMeshTransform(steer, dt);
+    }
+
+    function resolveCartCollisions() {
+      for (let i = 0; i < racers.length; i++) {
+        for (let j = i + 1; j < racers.length; j++) {
+          const a = racers[i];
+          const b = racers[j];
+          if (Math.abs(a.pos.y - b.pos.y) > 2.0) continue;
+          const dx = b.pos.x - a.pos.x;
+          const dz = b.pos.z - a.pos.z;
+          const distSq = dx * dx + dz * dz;
+          const minSep = 2.15;
+          if (distSq < minSep * minSep && distSq > 0.0001) {
+            const dist = Math.sqrt(distSq);
+            const overlap = (minSep - dist) * 0.5;
+            const nx = dx / dist;
+            const nz = dz / dist;
+            a.pos.x -= nx * overlap;
+            a.pos.z -= nz * overlap;
+            b.pos.x += nx * overlap;
+            b.pos.z += nz * overlap;
+          }
+        }
+      }
+    }
+
+    /********************************************************************
+     * 10. HUD, MINIMAP & POST-RACE ADAPTIVE AI SUMMARY
+     ********************************************************************/
+    function formatTime(sec) {
+      if (!sec || isNaN(sec)) return '--:--.--';
+      const mins = Math.floor(sec / 60);
+      const rem = sec % 60;
+      const secs = Math.floor(rem);
+      const ms = Math.floor((rem - secs) * 100);
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(2, '0')}`;
+    }
+
+    let bannerTimeout = null;
+    function showBannerMessage(text, duration = 1500) {
+      const el = document.getElementById('hud-banner-msg');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.remove('hidden');
+      if (bannerTimeout) clearTimeout(bannerTimeout);
+      bannerTimeout = setTimeout(() => el.classList.add('hidden'), duration);
+    }
+
+    function showToast(text) {
+      const t = document.getElementById('toast-msg');
+      if (!t) return;
+      t.textContent = text;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function getSortedStandings() {
+      return [...racers].sort((a, b) => {
+        if (a.finished && b.finished) return a.finishTime - b.finishTime;
+        if (a.finished) return -1;
+        if (b.finished) return 1;
+        return b.totalProgress - a.totalProgress;
+      });
+    }
+
+    const mmCanvas = document.getElementById('minimap-canvas');
+    const mmCtx = mmCanvas.getContext('2d');
+
+    function drawMinimap() {
+      mmCtx.clearRect(0, 0, 112, 112);
+      const scale = 0.29;
+      const cx = 56;
+      const cy = 56;
+
+      mmCtx.beginPath();
+      trackSamples.forEach((s, i) => {
+        const x = cx + s.pt.x * scale;
+        const y = cy + s.pt.z * scale;
+        if (i === 0) mmCtx.moveTo(x, y);
+        else mmCtx.lineTo(x, y);
+      });
+      mmCtx.closePath();
+      mmCtx.strokeStyle = '#475569';
+      mmCtx.lineWidth = 5;
+      mmCtx.stroke();
+
+      if (trackSamples[0]) {
+        mmCtx.fillStyle = '#facc15';
+        mmCtx.fillRect(cx + trackSamples[0].pt.x * scale - 3, cy + trackSamples[0].pt.z * scale - 3, 6, 6);
+      }
+
+      racers.forEach((r) => {
+        const x = cx + r.pos.x * scale;
+        const y = cy + r.pos.z * scale;
+        mmCtx.beginPath();
+        mmCtx.arc(x, y, r.isLocal ? 4.5 : 3.2, 0, Math.PI * 2);
+        mmCtx.fillStyle = r.color;
+        mmCtx.fill();
+        if (r.isLocal) {
+          mmCtx.strokeStyle = '#ffffff';
+          mmCtx.lineWidth = 1.5;
+          mmCtx.stroke();
+        }
+      });
+    }
+
+    function updateHUD() {
+      if (!localRacer) return;
+      const standings = getSortedStandings();
+      const myRank = standings.findIndex(r => r.id === localRacer.id) + 1;
+
+      document.getElementById('hud-position').innerHTML = `${myRank}<span style="font-size:14px; color:#94a3b8;">/${racers.length}</span>`;
+      document.getElementById('hud-lap').textContent = `${Math.min(localRacer.lap, TOTAL_LAPS)} / ${TOTAL_LAPS}`;
+
+      const curLapSec = (performance.now() - localRacer.lapStartTime) / 1000;
+      document.getElementById('hud-lap-time').textContent = formatTime(curLapSec);
+
+      const mph = Math.round(Math.abs(localRacer.speed) * 1.45);
+      document.getElementById('hud-speed').textContent = mph;
+      document.getElementById('hud-total-drift').textContent = localRacer.totalDriftScore.toLocaleString();
+
+      const driftPopup = document.getElementById('hud-drift-popup');
+      if (localRacer.isDrifting && localRacer.currentDriftScore > 10) {
+        driftPopup.classList.remove('hidden');
+        document.getElementById('hud-drift-live').textContent = `+${localRacer.currentDriftScore}`;
+      } else {
+        driftPopup.classList.add('hidden');
+      }
+
+      const boostBar = document.getElementById('hud-boost-bar');
+      if (localRacer.boostTimer > 0) {
+        boostBar.style.width = `${Math.min(100, (localRacer.boostTimer / 1.65) * 100)}%`;
+      } else {
+        boostBar.style.width = `${Math.min(100, (localRacer.currentDriftScore / 450) * 100)}%`;
+      }
+
+      drawMinimap();
+    }
+
+    function updateNametags() {
+      const halfW = window.innerWidth / 2;
+      const halfH = window.innerHeight / 2;
+
+      racers.forEach((r) => {
+        if (r.isLocal && gameState === 'RACING') {
+          r.nametagEl.style.display = 'none';
+          return;
+        }
+        const worldPos = r.pos.clone();
+        worldPos.y += 3.9;
+        worldPos.project(camera);
+
+        if (worldPos.z > 1) {
+          r.nametagEl.style.display = 'none';
+        } else {
+          const x = (worldPos.x * halfW) + halfW;
+          const y = -(worldPos.y * halfH) + halfH;
+          r.nametagEl.style.display = 'block';
+          r.nametagEl.style.left = `${x}px`;
+          r.nametagEl.style.top = `${y}px`;
+        }
+      });
+    }
+
+    function onLocalPlayerFinished() {
+      gameState = 'RESULTS';
+
+      const nowElapsed = (performance.now() - raceStartTime) / 1000;
+      racers.forEach((r) => {
+        if (!r.finished) {
+          const remainingProgress = Math.max(0.05, TOTAL_LAPS - r.totalProgress);
+          const botSpd = r.isAI ? Math.max(25, getActiveBotTopSpeed(r)) : 40;
+          const estSecPerLap = trackLengthUnits / botSpd;
+          r.finished = true;
+          r.finishTime = nowElapsed + remainingProgress * estSecPerLap;
+          if (!r.bestLapTime) r.bestLapTime = r.finishTime / TOTAL_LAPS;
+        }
+      });
+
+      const standings = getSortedStandings();
+      const myRank = standings.findIndex(r => r.id === localRacer.id) + 1;
+
+      const headlines = ['🏆 1ST PLACE VICTORY!', '🥈 2ND PLACE PODIUM!', '🥉 3RD PLACE FINISH!', '4TH PLACE FINISH'];
+      document.getElementById('results-headline').textContent = headlines[myRank - 1] || `${myRank}TH PLACE`;
+
+      // Calibrate AI to player's best lap from this race
+      if (localRacer.bestLapTime) {
+        calibrateAIFromPlayerLapTime(activeMap.id, localRacer.bestLapTime, trackLengthUnits);
+      }
+
+      const tierName = AI_TIERS[playerStats.aiTierIndex].name;
+      const aiTextEl = document.getElementById('results-ai-text');
+      aiTextEl.textContent = `Lap-Time Adaptive AI: Your best lap was ${formatTime(localRacer.bestLapTime)}. Bots are calibrated to ${tierName} pace to match your lap times!`;
+
+      updateMenuUI();
+
+      const tbody = document.getElementById('results-table-body');
+      tbody.innerHTML = '';
+      standings.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        if (r.isLocal) tr.className = 'me-row';
+        tr.innerHTML = `
+          <td>#${idx + 1}</td>
+          <td>
+            <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${r.color}; margin-right:6px;"></span>
+            ${r.name} ${r.isLocal ? '(You)' : ''}
+          </td>
+          <td style="text-align:right; font-family:monospace;">${formatTime(r.finishTime)}</td>
+          <td style="text-align:right; font-family:monospace;">${formatTime(r.bestLapTime)}</td>
+          <td style="text-align:right; font-family:monospace;">${r.totalDriftScore.toLocaleString()}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      showScreen('results');
+    }
+
+    /********************************************************************
+     * 11. ONLINE PARTY ROOM FUNCTIONS
+     ********************************************************************/
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 5; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+      return code;
+    }
+
+    async function createOnlineParty() {
+      syncPlayerProfileInputs();
+      const code = generateRoomCode();
+      mpState.roomCode = code;
+      mpState.isHost = true;
+      mpState.isReady = true;
+      mpState.active = true;
+      mpState.roomData = {
+        code,
+        hostId: mpState.localUid,
+        mapId: activeMap.id,
+        status: 'lobby',
+        fillWithAI: true,
+        createdAt: Date.now()
+      };
+
+      mpState.remotePlayers[mpState.localUid] = {
+        roomCode: code,
+        uid: mpState.localUid,
+        name: playerStats.name,
+        color: playerStats.color,
+        ready: true
+      };
+
+      if (firebaseReady && currentUser) {
+        try {
+          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'cart_rooms', code);
+          await setDoc(roomRef, mpState.roomData);
+          await publishMyPlayerState();
+          subscribeToPartyRoom(code);
+        } catch (e) {}
+      }
+
+      if (localChannel) {
+        localChannel.postMessage({ type: 'ROOM_UPDATE', roomCode: code, payload: mpState.roomData });
+      }
+
+      openLobbyScreen();
+    }
+
+    async function joinOnlineParty(rawCode) {
+      syncPlayerProfileInputs();
+      const code = rawCode.trim().toUpperCase();
+      const errEl = document.getElementById('join-error-msg');
+      errEl.classList.add('hidden');
+
+      if (code.length < 4) {
+        errEl.textContent = 'Please enter a valid 5-character room code.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      mpState.roomCode = code;
+      mpState.isHost = false;
+      mpState.isReady = true;
+      mpState.active = true;
+
+      if (firebaseReady && currentUser) {
+        try {
+          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'cart_rooms', code);
+          const snap = await getDoc(roomRef);
+          if (snap.exists()) {
+            mpState.isHost = (snap.data().hostId === mpState.localUid);
+            mpState.roomData = snap.data();
+          }
+          await publishMyPlayerState();
+          subscribeToPartyRoom(code);
+        } catch (e) {}
+      }
+
+      mpState.remotePlayers[mpState.localUid] = {
+        roomCode: code,
+        uid: mpState.localUid,
+        name: playerStats.name,
+        color: playerStats.color,
+        ready: true
+      };
+      await publishMyPlayerState();
+      openLobbyScreen();
+    }
+
+    async function publishMyPlayerState() {
+      if (!mpState.active || !mpState.roomCode) return;
+      const payload = {
+        roomCode: mpState.roomCode,
+        uid: mpState.localUid,
+        name: playerStats.name,
+        color: playerStats.color,
+        ready: mpState.isReady,
+        x: localRacer ? Number(localRacer.pos.x.toFixed(2)) : 0,
+        y: localRacer ? Number(localRacer.pos.y.toFixed(2)) : 0,
+        z: localRacer ? Number(localRacer.pos.z.toFixed(2)) : 0,
+        heading: localRacer ? Number(localRacer.heading.toFixed(3)) : 0,
+        driftAngle: localRacer ? Number(localRacer.driftAngle.toFixed(3)) : 0,
+        lap: localRacer ? localRacer.lap : 1,
+        totalProgress: localRacer ? Number(localRacer.totalProgress.toFixed(3)) : 0,
+        finished: localRacer ? localRacer.finished : false,
+        finishTime: localRacer ? Number(localRacer.finishTime.toFixed(2)) : 0,
+        totalDriftScore: localRacer ? localRacer.totalDriftScore : 0,
+        updatedAt: Date.now()
+      };
+
+      mpState.remotePlayers[mpState.localUid] = payload;
+
+      if (localChannel) {
+        localChannel.postMessage({ type: 'PLAYER_STATE', roomCode: mpState.roomCode, payload });
+      }
+
+      if (firebaseReady && currentUser) {
+        try {
+          const docId = `${mpState.roomCode}_${mpState.localUid}`;
+          const pRef = doc(db, 'artifacts', appId, 'public', 'data', 'cart_players', docId);
+          await setDoc(pRef, payload, { merge: true });
+        } catch (e) {}
+      }
+    }
+
+    function subscribeToPartyRoom(code) {
+      cleanupPartyListeners();
+      if (!firebaseReady || !db) return;
+
+      const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'cart_rooms', code);
+      mpState.lobbyUnsub = onSnapshot(roomRef, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        mpState.roomData = data;
+        mpState.fillWithAI = data.fillWithAI !== false;
+
+        const foundMap = MAPS.find(m => m.id === data.mapId);
+        if (foundMap && foundMap.id !== activeMap.id) {
+          activeMap = foundMap;
+          buildMapEnvironment(activeMap);
+          updateMenuUI();
+        }
+        updateLobbyUI();
+
+        if (data.status === 'racing' && gameState === 'MENU') {
+          startRaceSession();
+        }
+      }, () => {});
+
+      const playersCol = collection(db, 'artifacts', appId, 'public', 'data', 'cart_players');
+      mpState.playersUnsub = onSnapshot(playersCol, (snap) => {
+        const roomMembers = {};
+        const now = Date.now();
+        snap.forEach((docSnap) => {
+          const p = docSnap.data();
+          if (p.roomCode === code && (now - (p.updatedAt || 0) < 120000)) {
+            roomMembers[p.uid] = p;
+            syncRemotePlayerTo3DCart(p);
+          }
+        });
+        mpState.remotePlayers = { ...mpState.remotePlayers, ...roomMembers };
+        updateLobbyUI();
+      }, () => {});
+    }
+
+    function cleanupPartyListeners() {
+      if (mpState.lobbyUnsub) { mpState.lobbyUnsub(); mpState.lobbyUnsub = null; }
+      if (mpState.playersUnsub) { mpState.playersUnsub(); mpState.playersUnsub = null; }
+    }
+
+    function leaveOnlineParty() {
+      cleanupPartyListeners();
+      mpState.active = false;
+      mpState.roomCode = null;
+      mpState.remotePlayers = {};
+      showScreen('menu');
+    }
+
+    function openLobbyScreen() {
+      showScreen('lobby');
+      document.getElementById('lobby-code-display').textContent = mpState.roomCode;
+      updateLobbyUI();
+    }
+
+    function updateLobbyUI() {
+      if (!mpState.active) return;
+      document.getElementById('lobby-map-title').textContent = activeMap.name;
+      document.getElementById('select-lobby-map').value = activeMap.id;
+
+      const hostControls = document.getElementById('host-map-controls');
+      const guestNote = document.getElementById('guest-map-note');
+      const startBtn = document.getElementById('btn-host-start');
+      const chkFill = document.getElementById('chk-fill-ai');
+
+      if (mpState.isHost) {
+        hostControls.classList.remove('hidden');
+        guestNote.classList.add('hidden');
+        startBtn.classList.remove('hidden');
+        chkFill.disabled = false;
+      } else {
+        hostControls.classList.add('hidden');
+        guestNote.classList.remove('hidden');
+        startBtn.classList.add('hidden');
+        chkFill.disabled = true;
+      }
+      chkFill.checked = mpState.fillWithAI;
+
+      const playersListEl = document.getElementById('lobby-players-list');
+      const uids = Object.keys(mpState.remotePlayers);
+      document.getElementById('lobby-player-count').textContent = Math.max(1, uids.length);
+
+      playersListEl.innerHTML = '';
+      uids.forEach((uid) => {
+        const p = mpState.remotePlayers[uid];
+        const isMe = uid === mpState.localUid;
+        const row = document.createElement('div');
+        row.className = 'panel-box';
+        row.style.display = 'flex';
+        row.style.alignItems = 'center';
+        row.style.justifyContent = 'space-between';
+        row.style.padding = '10px 14px';
+        row.innerHTML = `
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="width:14px; height:14px; border-radius:50%; background:${p.color}; border:1.5px solid #fff; display:inline-block;"></span>
+            <span style="font-weight:900; font-size:13px;">${p.name} ${isMe ? '(You)' : ''}</span>
+          </div>
+          <span style="font-size:11px; font-weight:900; color:${p.ready ? '#34d399' : '#94a3b8'};">
+            ${p.ready ? '✓ READY' : 'WAITING'}
+          </span>
+        `;
+        playersListEl.appendChild(row);
+      });
+    }
+
+    /********************************************************************
+     * 12. UI EVENT LISTENERS
+     ********************************************************************/
+    function syncPlayerProfileInputs() {
+      const val = document.getElementById('input-player-name').value.trim();
+      playerStats.name = val || 'CartRacer';
+      if (localRacer) {
+        localRacer.setName(playerStats.name);
+        localRacer.setColor(playerStats.color);
+      }
+    }
+
+    function updateMenuUI() {
+      document.getElementById('menu-map-name').textContent = activeMap.name;
+      document.getElementById('menu-map-desc').textContent = activeMap.desc;
+      document.getElementById('menu-map-difficulty').textContent = activeMap.difficulty;
+
+      const tier = AI_TIERS[playerStats.aiTierIndex];
+      const pct = Math.round(tier.baseSpeedRatio * 100);
+      const refLap = playerStats.lastLaps[activeMap.id] || playerStats.bestLaps[activeMap.id];
+
+      document.getElementById('menu-ai-mode-label').textContent = playerStats.adaptiveMode
+        ? 'Adaptive (Matches Your Lap Time)'
+        : `Manual Fixed (${tier.name})`;
+
+      document.getElementById('menu-ai-badge').textContent = (playerStats.adaptiveMode && refLap)
+        ? `${tier.name} (Calibrated to ${formatTime(refLap)})`
+        : `${tier.name} (~${pct}% Bot Speed)`;
+
+      const best = playerStats.bestLaps[activeMap.id];
+      document.getElementById('menu-best-lap').textContent = best ? formatTime(best) : '--:--.--';
+    }
+
+    function populateMapSelectGrid() {
+      const container = document.getElementById('maps-grid-container');
+      container.innerHTML = '';
+
+      const lobbySelect = document.getElementById('select-lobby-map');
+      lobbySelect.innerHTML = '';
+
+      MAPS.forEach((m) => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = `${m.name} (${m.difficulty})`;
+        lobbySelect.appendChild(opt);
+
+        const isSelected = m.id === activeMap.id;
+        const best = playerStats.bestLaps[m.id];
+        const card = document.createElement('div');
+        card.className = `map-card ${isSelected ? 'selected' : ''}`;
+        card.innerHTML = `
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span style="font-size:10px; font-weight:900; color:#fcd34d; background:rgba(0,0,0,0.4); padding:2px 7px; border-radius:5px;">${m.aisleSign}</span>
+              <span style="font-size:11px; font-weight:800; color:#cbd5e1;">${m.difficulty}</span>
+            </div>
+            <h3 class="arcade-title" style="font-size:18px; margin:4px 0;">${m.name}</h3>
+            <p style="font-size:12px; color:#cbd5e1; margin:4px 0 0 0; line-height:1.4;">${m.desc}</p>
+          </div>
+          <div style="margin-top:12px; padding-top:8px; border-top:1px solid #334155; display:flex; justify-content:space-between; font-size:11px;">
+            <span style="color:#94a3b8;">Grip: <strong style="color:#fff;">${Math.round(m.grip * 100)}%</strong> • Ramps: <strong style="color:#fff;">${m.rampSegments.length}</strong></span>
+            <span style="font-family:monospace; font-weight:800; color:#34d399;">${best ? formatTime(best) : 'No Record'}</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          sound.playTone(580, 0.08);
+          activeMap = m;
+          buildMapEnvironment(activeMap);
+          setupPreviewCart();
+          updateMenuUI();
+          populateMapSelectGrid();
+        });
+        container.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('.color-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        playerStats.color = btn.getAttribute('data-color');
+        if (localRacer) localRacer.setColor(playerStats.color);
+        sound.playTone(660, 0.08);
+      });
+    });
+
+    // Cycle between Automatic Lap-Time Adaptive mode and Manual Tiers
+    document.getElementById('btn-cycle-ai').addEventListener('click', () => {
+      if (playerStats.adaptiveMode) {
+        playerStats.adaptiveMode = false;
+        playerStats.aiTierIndex = 0;
+      } else if (playerStats.aiTierIndex < AI_TIERS.length - 1) {
+        playerStats.aiTierIndex++;
+      } else {
+        playerStats.adaptiveMode = true;
+        playerStats.aiTierIndex = 0;
+      }
+      updateMenuUI();
+      sound.playTone(520, 0.08);
+    });
+
+    // Reset Bot Pace to slow Beginner
+    document.getElementById('btn-reset-ai').addEventListener('click', () => {
+      playerStats.aiTierIndex = 0;
+      playerStats.adaptiveMode = true;
+      delete playerStats.targetBotSpeedByMap[activeMap.id];
+      delete playerStats.lastLaps[activeMap.id];
+      updateMenuUI();
+      sound.playTone(440, 0.1);
+      showToast('Bots reset to chill Beginner pace (60% speed)!');
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      sound.muted = !sound.muted;
+      if (sound.muted) sound.setDriftSqueal(false);
+      document.getElementById('icon-sound-label').textContent = sound.muted ? '🔇' : '🔊';
+    });
+
+    document.getElementById('btn-solo-race').addEventListener('click', () => {
+      sound.init();
+      syncPlayerProfileInputs();
+      mpState.active = false;
+      startRaceSession();
+    });
+
+    document.getElementById('btn-open-maps').addEventListener('click', () => {
+      populateMapSelectGrid();
+      showScreen('maps');
+    });
+
+    document.getElementById('btn-close-maps').addEventListener('click', () => {
+      showScreen('menu');
+    });
+
+    document.getElementById('btn-create-party').addEventListener('click', () => {
+      sound.init();
+      createOnlineParty();
+    });
+
+    document.getElementById('btn-open-join').addEventListener('click', () => {
+      sound.init();
+      document.getElementById('input-room-code').value = '';
+      document.getElementById('join-error-msg').classList.add('hidden');
+      showScreen('join');
+    });
+
+    document.getElementById('btn-cancel-join').addEventListener('click', () => {
+      showScreen('menu');
+    });
+
+    document.getElementById('btn-confirm-join').addEventListener('click', () => {
+      const code = document.getElementById('input-room-code').value;
+      joinOnlineParty(code);
+    });
+
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      if (!mpState.roomCode) return;
+      const tempInput = document.createElement('input');
+      tempInput.value = mpState.roomCode;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast(`Party Code ${mpState.roomCode} copied!`);
+    });
+
+    document.getElementById('select-lobby-map').addEventListener('change', async (e) => {
+      if (!mpState.isHost || !mpState.roomCode) return;
+      const newMapId = e.target.value;
+      const foundMap = MAPS.find(m => m.id === newMapId);
+      if (foundMap) {
+        activeMap = foundMap;
+        buildMapEnvironment(activeMap);
+        updateMenuUI();
+      }
+      if (mpState.roomData) {
+        mpState.roomData.mapId = newMapId;
+        if (localChannel) localChannel.postMessage({ type: 'ROOM_UPDATE', roomCode: mpState.roomCode, payload: mpState.roomData });
+      }
+      if (firebaseReady && db) {
+        try {
+          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'cart_rooms', mpState.roomCode);
+          await updateDoc(roomRef, { mapId: newMapId });
+        } catch (err) {}
+      }
+      updateLobbyUI();
+    });
+
+    document.getElementById('chk-fill-ai').addEventListener('change', async (e) => {
+      mpState.fillWithAI = e.target.checked;
+      if (mpState.roomData) {
+        mpState.roomData.fillWithAI = mpState.fillWithAI;
+        if (localChannel) localChannel.postMessage({ type: 'ROOM_UPDATE', roomCode: mpState.roomCode, payload: mpState.roomData });
+      }
+      if (mpState.isHost && mpState.roomCode && firebaseReady && db) {
+        try {
+          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'cart_rooms', mpState.roomCode);
+          await updateDoc(roomRef, { fillWithAI: mpState.fillWithAI });
+        } catch (err) {}
+      }
+    });
+
+    document.getElementById('btn-toggle-ready').addEventListener('click', async () => {
+      mpState.isReady = !mpState.isReady;
+      const btn = document.getElementById('btn-toggle-ready');
+      btn.textContent = mpState.isReady ? "✓ I'M READY" : "CLICK WHEN READY";
+      await publishMyPlayerState();
+      updateLobbyUI();
+    });
+
+    document.getElementById('btn-host-start').addEventListener('click', async () => {
+      if (!mpState.isHost || !mpState.roomCode) return;
+      if (mpState.roomData) {
+        mpState.roomData.status = 'racing';
+        if (localChannel) localChannel.postMessage({ type: 'ROOM_UPDATE', roomCode: mpState.roomCode, payload: mpState.roomData });
+      }
+      if (firebaseReady && db) {
+        try {
+          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'cart_rooms', mpState.roomCode);
+          await updateDoc(roomRef, { status: 'racing' });
+        } catch (err) {}
+      }
+      startRaceSession();
+    });
+
+    document.getElementById('btn-leave-lobby').addEventListener('click', () => {
+      leaveOnlineParty();
+    });
+
+    document.getElementById('btn-hud-reset').addEventListener('click', () => {
+      if (localRacer && gameState === 'RACING') localRacer.resetToTrack();
+      window.focus();
+    });
+
+    function returnToMainMenu() {
+      sound.setDriftSqueal(false);
+      gameState = 'MENU';
+      if (mpState.active) {
+        leaveOnlineParty();
+      } else {
+        showScreen('menu');
+      }
+      setupPreviewCart();
+      updateMenuUI();
+    }
+
+    document.getElementById('btn-hud-exit').addEventListener('click', returnToMainMenu);
+    document.getElementById('btn-results-menu').addEventListener('click', returnToMainMenu);
+
+    document.getElementById('btn-results-restart').addEventListener('click', async () => {
+      if (mpState.active && mpState.isHost && mpState.roomCode && firebaseReady && db) {
+        try {
+          const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'cart_rooms', mpState.roomCode);
+          await updateDoc(roomRef, { status: 'racing' });
+        } catch (err) {}
+      }
+      startRaceSession();
+    });
+
+    /********************************************************************
+     * 13. MAIN 3D RENDER & ANIMATION LOOP
+     ********************************************************************/
+    let lastFrameTime = performance.now();
+
+    function animate(now = performance.now()) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (gameState === 'MENU') {
+        if (localRacer) {
+          const angle = now * 0.0005;
+          const target = localRacer.pos.clone();
+          camera.position.set(
+            target.x + Math.sin(angle) * 14,
+            target.y + 6.5,
+            target.z + Math.cos(angle) * 14
+          );
+          camera.lookAt(target.x, target.y + 1.8, target.z);
+        }
+      } else if (gameState === 'COUNTDOWN') {
+        countdownTimer -= dt;
+        const cdInt = Math.ceil(countdownTimer);
+        const cdEl = document.getElementById('hud-countdown');
+
+        if (cdInt !== lastCountdownInt && cdInt >= 0) {
+          lastCountdownInt = cdInt;
+          if (cdInt > 0) {
+            cdEl.textContent = cdInt;
+            sound.playCountdown(false);
+          } else {
+            cdEl.textContent = 'GO!';
+            sound.playCountdown(true);
+            gameState = 'RACING';
+            raceStartTime = performance.now();
+            racers.forEach(r => r.lapStartTime = raceStartTime);
+            setTimeout(() => cdEl.classList.add('hidden'), 700);
+          }
+        }
+        updateChaseCamera(dt);
+        updateHUD();
+      } else if (gameState === 'RACING') {
+        updateItemsAndHazards(dt, now);
+        racers.forEach(r => updateCartPhysics(r, dt));
+        resolveCartCollisions();
+        updateChaseCamera(dt);
+        updateHUD();
+
+        if (mpState.active && now - mpState.lastSyncSent > 110) {
+          mpState.lastSyncSent = now;
+          publishMyPlayerState();
+        }
+      } else if (gameState === 'RESULTS') {
+        racers.forEach(r => updateCartPhysics(r, dt));
+        updateChaseCamera(dt);
+      }
+
+      updateNametags();
+      renderer.render(scene, camera);
+    }
+
+    // Initialize Game on Window Load
+    window.onload = () => {
+      buildMapEnvironment(activeMap);
+      setupPreviewCart();
+      populateMapSelectGrid();
+      updateMenuUI();
+      showScreen('menu');
+      initFirebase();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
